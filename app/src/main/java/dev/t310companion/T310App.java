@@ -62,6 +62,7 @@ public class T310App extends Application implements Link.Listener {
     private Link link;
     private ListeningLog log;
     private FinderTone finderTone;
+    private ProEqEngine proEq;
 
     private volatile boolean uiOpen;
     private String linkState = "disconnected";
@@ -135,6 +136,12 @@ public class T310App extends Application implements Link.Listener {
         });
 
         finderTone = new FinderTone(this);
+        proEq = new ProEqEngine(this, prefs, new ProEqEngine.Listener() {
+            @Override
+            public void onProEqChanged() {
+                notifyChanged();
+            }
+        });
 
         if (prefs.contains("last_color_id")) {
             colorId = prefs.getInt("last_color_id", 1);
@@ -417,12 +424,14 @@ public class T310App extends Application implements Link.Listener {
             main.postDelayed(listenTicker, LISTEN_TICK_MS);
             main.removeCallbacks(livePoller);
             main.postDelayed(livePoller, uiOpen ? POLL_LIVE_OPEN_MS : POLL_LIVE_CLOSED_MS);
-            if (optBackgroundService() || BudsWidgetSmall.hasAnyWidget(this)) {
+            if (optBackgroundService() || BudsWidgetSmall.hasAnyWidget(this) || proEq.isEnabled()) {
                 StatusService.start(this);
             }
+            proEq.setT310Connected(true);
             onJustConnected();
         } else if (!nowConnected && connected) {
             connected = false;
+            proEq.setT310Connected(false);
             log.onDisconnected(System.currentTimeMillis());
             main.removeCallbacks(listenTicker);
             main.removeCallbacks(stopRingTask);
@@ -454,6 +463,10 @@ public class T310App extends Application implements Link.Listener {
         if (wantedNoise != null && SystemClock.elapsedRealtime() - wantedNoiseAt < WANTED_NOISE_TTL_MS) {
             setNoise(wantedNoise, null);
             wantedNoise = null;
+        }
+        // Keep earbuds firmware EQ flat when Phone-Side Pro EQ is active so DSPs don't double-boost
+        if (proEq.shouldFlattenBudsNow()) {
+            selectEq(0, null);
         }
         // Run T310-confirmed core queries + non-destructive capability probe on the worker thread.
         runInitialSyncAndProbe();
@@ -1186,6 +1199,54 @@ public class T310App extends Application implements Link.Listener {
         notifyChanged();
     }
 
+    // --- Phone-side Pro EQ controls ---
+
+    void setProEqEnabled(boolean on, Done done) {
+        proEq.setEnabled(on);
+        if (on && connected) {
+            StatusService.start(this);
+            if (proEq.shouldFlattenBudsNow()) {
+                selectEq(0, null);
+            }
+        }
+        if (done != null) {
+            done.done(true, on ? "Pro EQ enabled." : "Pro EQ disabled.");
+        }
+    }
+
+    void setProEqOption(String key, boolean val, Done done) {
+        proEq.setOption(key, val);
+        if ("auto_flatten".equals(key) && val && connected && proEq.shouldFlattenBudsNow()) {
+            selectEq(0, null);
+        }
+        if (done != null) done.done(true, "");
+    }
+
+    void applyProEqPreset(String id, Done done) {
+        boolean ok = proEq.applyPreset(id);
+        if (ok && connected && proEq.shouldFlattenBudsNow()) {
+            selectEq(0, null);
+        }
+        if (done != null) done.done(ok, ok ? ("Applied " + proEq.activePresetName()) : "Unknown preset.");
+    }
+
+    void setProEqBand(int index, float db) {
+        proEq.setBandGain(index, db);
+    }
+
+    void setProEqPreamp(float db) {
+        proEq.setPreamp(db);
+    }
+
+    void autoProEqPreamp(Done done) {
+        proEq.autoPreamp();
+        if (done != null) done.done(true, "Preamp adjusted to prevent clipping.");
+    }
+
+    boolean isProEqEnabled() {
+        return proEq != null && proEq.isEnabled();
+    }
+
     // --- Read-only accessors for service, widget, tile ---
 
     boolean isConnected() {
@@ -1336,6 +1397,9 @@ public class T310App extends Application implements Link.Listener {
 
             // Local stats
             s.put("stats", log.toJson());
+
+            // Phone-side Pro EQ (10-band DynamicsProcessing)
+            s.put("proEq", proEq.snapshot());
 
             // Options
             s.put("autoConnect", optAutoConnect());

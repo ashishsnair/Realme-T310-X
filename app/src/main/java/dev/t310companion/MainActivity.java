@@ -413,6 +413,26 @@ public class MainActivity extends Activity implements T310App.Watcher {
                 app.clearCrashReport();
                 done.done(true, "Dismissed.");
                 break;
+            case "proeq_enabled":
+                app.setProEqEnabled(args.getBoolean(0), done);
+                break;
+            case "proeq_option":
+                app.setProEqOption(args.getString(0), args.getBoolean(1), done);
+                break;
+            case "proeq_preset":
+                app.applyProEqPreset(args.getString(0), done);
+                break;
+            case "proeq_band":
+                app.setProEqBand(args.getInt(0), (float) args.getDouble(1));
+                done.done(true, "");
+                break;
+            case "proeq_preamp":
+                app.setProEqPreamp((float) args.getDouble(0));
+                done.done(true, "");
+                break;
+            case "proeq_auto_preamp":
+                app.autoProEqPreamp(done);
+                break;
             default:
                 done.done(false, "Unknown command: " + method);
         }

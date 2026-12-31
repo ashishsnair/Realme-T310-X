@@ -72,9 +72,10 @@ Control your **realme Buds T310** on Android, without the realme Link app.
     - Any other reported code → **Vibrant Black**
   - Manual override available under **Settings → Colorway**
 
-- **Equalizer (`0x010F` / `0x0406` / `0x0122` / `0x0418`)**
-  - Built-in T310 presets: *Nature Balance*, *Bass Boost*, *Clear Vocals*, *Clear Bass*
-  - Create, edit, and delete up to **3 custom 6-band profiles** (`50, 250, 1k, 4k, 8k, 16k Hz`, `±6 dB`) stored directly on the earbuds
+- **Equalizer — 10-Band Pro EQ + Earbuds 6-Band (`0x010F` / `0x0406` / `0x0122` / `0x0418`)**
+  - **Phone-Side Pro EQ (`DynamicsProcessing`):** 10 bands (`31 Hz`–`16 kHz`, `±12 dB`, `0.5 dB` steps), preamp + auto-preamp, anti-clip limiter, Global / per-app session modes, auto-enables only when T310 is connected, and auto-flattens earbuds EQ to avoid double boosting
+  - **8 curated Pro presets with descriptions:** *T310 Fix*, *Poweramp Techno*, *Clean Sub-Bass*, *Vocal Clarity*, *Rock / Live*, *Harman-Inspired*, *Late-Night Smooth*, and *Flat*
+  - **Earbuds 6-band firmware EQ:** Built-in presets (*Nature Balance*, *Bass Boost*, *Clear Vocals*, *Clear Bass*) with descriptions, **6 one-tap T310 community presets**, and up to **3 custom profiles** (`50, 250, 1k, 4k, 8k, 16k Hz`, `±6 dB`) stored directly on the earbuds
 
 - **Touch Gesture Customization (`0x0108` / `0x0401`)**
   - Cleanly grouped into **Left** and **Right** sections with exact T310-supported actions:
@@ -186,6 +187,7 @@ app/src/main/
 │   ├── StatusService.java     # Quiet connectedDevice service for live widget sync
 │   ├── BluetoothReceiver.java # ACL & A2DP connect/disconnect monitor
 │   ├── FinderTone.java        # Stereo A2DP locator chime with volume restore
+│   ├── ProEqEngine.java       # 10-band DynamicsProcessing DSP, preamp & limiter
 │   ├── ListeningLog.java      # Capped local-only usage & battery history logger
 │   ├── Battery.java           # Nullable battery model
 │   ├── Modes.java             # Noise-control labels

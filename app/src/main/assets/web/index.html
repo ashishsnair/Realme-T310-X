@@ -167,7 +167,7 @@
     <div class="home-footer" id="home-footer">realme Buds T310 · Local Bluetooth control</div>
   </section>
 
-  <!-- SUBPAGE: EQ MODE -->
+  <!-- SUBPAGE: EQ MODE (REVAMPED: 10-BAND PRO EQ + 6-BAND EARBUDS EQ) -->
   <section id="page-eq" class="page">
     <div class="sub-header">
       <button class="back-btn" data-back aria-label="Back">
@@ -176,26 +176,122 @@
       <h1 class="sub-title">EQ mode</h1>
     </div>
 
-    <div class="sub-card">
-      <div class="sub-card-title">
-        <span>Built-in Presets</span>
-      </div>
-      <div class="preset-grid" id="eq-presets"></div>
+    <div class="eq-tabs" role="tablist">
+      <button class="eq-tab active" data-eq-tab="pro" role="tab" aria-selected="true">Pro EQ · 10-Band</button>
+      <button class="eq-tab" data-eq-tab="buds" role="tab" aria-selected="false">Earbuds · 6-Band</button>
     </div>
 
-    <div class="sub-card">
-      <div class="sub-card-title">
-        <span>Custom EQ (max 3)</span>
-        <button class="btn sm" id="btn-new-eq">+ New</button>
+    <!-- TAB 1: PHONE-SIDE 10-BAND PRO EQ (DynamicsProcessing) -->
+    <div id="eq-pane-pro">
+      <div class="sub-card">
+        <div class="row">
+          <div class="row-info">
+            <div class="row-label">Phone-Side Pro EQ</div>
+            <div class="row-desc" id="proeq-status-desc">10-band DSP with preamp &amp; limiter</div>
+          </div>
+          <span class="badge" id="proeq-status-badge">Off</span>
+          <button id="sw-proeq-enabled" class="switch" role="switch" aria-checked="false" aria-label="Enable Pro EQ"></button>
+        </div>
+        <div id="proeq-error" class="notice-box" style="margin-top:12px" hidden></div>
       </div>
-      <div id="custom-eq-list" class="row-desc">No custom profiles stored on earbuds.</div>
-      <div id="eq-editor" hidden style="margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.06)">
-        <input type="text" id="eq-name-input" placeholder="Profile name" maxlength="20" />
-        <div class="eq-bands" id="eq-bands"></div>
-        <div class="btn-group" style="margin-top:12px">
-          <button class="btn primary sm" id="btn-save-eq">Save &amp; Apply</button>
-          <button class="btn danger sm" id="btn-del-eq" hidden>Delete</button>
-          <button class="btn sm" id="btn-cancel-eq">Cancel</button>
+
+      <div class="sub-card">
+        <div class="sub-card-title">
+          <span>10-Band Equalizer</span>
+          <div class="btn-group">
+            <button class="btn sm" id="btn-proeq-auto-preamp">Auto Preamp</button>
+            <button class="btn sm" id="btn-proeq-flat">Flat</button>
+          </div>
+        </div>
+        <div class="proeq-preamp-row">
+          <div class="proeq-preamp-head">
+            <span>Preamp</span>
+            <span id="proeq-preamp-val">-3.0 dB</span>
+            <span id="proeq-headroom-badge" class="badge ok">Peak 0.0 dB</span>
+          </div>
+          <input type="range" id="proeq-preamp-slider" min="-12" max="6" step="0.5" value="-3" class="proeq-hslider" />
+        </div>
+        <div class="proeq-bands" id="proeq-bands"></div>
+      </div>
+
+      <div class="sub-card">
+        <div class="sub-card-title">
+          <span>Pro Presets (Community &amp; T310)</span>
+        </div>
+        <div class="eq-rich-list" id="proeq-presets"></div>
+      </div>
+
+      <div class="sub-card">
+        <div class="sub-card-title"><span>DSP Engine Options</span></div>
+        <div class="row">
+          <div class="row-info">
+            <div class="row-label">Global Mode</div>
+            <div class="row-desc">Process all apps (YouTube, Chrome, Spotify). Turn off to hook media sessions only.</div>
+          </div>
+          <button id="sw-proeq-global" class="switch" role="switch" aria-checked="true" aria-label="Global Mode"></button>
+        </div>
+        <div class="row">
+          <div class="row-info">
+            <div class="row-label">Anti-Clip Limiter</div>
+            <div class="row-desc">Smoothly catches peaks above -1 dB so bass boosts stay distortion-free.</div>
+          </div>
+          <button id="sw-proeq-limiter" class="switch" role="switch" aria-checked="true" aria-label="Anti-Clip Limiter"></button>
+        </div>
+        <div class="row">
+          <div class="row-info">
+            <div class="row-label">Only When T310 Connected</div>
+            <div class="row-desc">Auto-disables when you disconnect so phone speakers stay untouched.</div>
+          </div>
+          <button id="sw-proeq-only" class="switch" role="switch" aria-checked="true" aria-label="Only When T310 Connected"></button>
+        </div>
+        <div class="row">
+          <div class="row-info">
+            <div class="row-label">Auto-Flatten Earbuds EQ</div>
+            <div class="row-desc">Keeps earbuds on Nature Balance while Pro EQ runs to prevent double boosting.</div>
+          </div>
+          <button id="sw-proeq-flatten" class="switch" role="switch" aria-checked="true" aria-label="Auto-Flatten Earbuds EQ"></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: EARBUDS 6-BAND HARDWARE EQ -->
+    <div id="eq-pane-buds" hidden>
+      <div class="sub-card">
+        <div class="sub-card-title">
+          <span>Built-in Presets</span>
+          <span class="badge">On Earbuds</span>
+        </div>
+        <p class="row-desc" style="margin:0 0 12px">
+          Stored directly in T310 firmware — works on any phone or laptop you pair with.
+        </p>
+        <div class="eq-rich-list" id="eq-presets"></div>
+      </div>
+
+      <div class="sub-card">
+        <div class="sub-card-title">
+          <span>Community Presets (T310)</span>
+          <span class="badge">1-Tap</span>
+        </div>
+        <p class="row-desc" style="margin:0 0 12px">
+          Hand-tuned 6-band curves for the T310 12.4 mm driver. Tap to save into a custom slot or edit.
+        </p>
+        <div class="eq-rich-list" id="eq-community-presets"></div>
+      </div>
+
+      <div class="sub-card">
+        <div class="sub-card-title">
+          <span>Custom EQ Slots (max 3)</span>
+          <button class="btn sm" id="btn-new-eq">+ New</button>
+        </div>
+        <div id="custom-eq-list" class="row-desc">No custom profiles stored on earbuds.</div>
+        <div id="eq-editor" hidden style="margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.06)">
+          <input type="text" id="eq-name-input" placeholder="Profile name" maxlength="20" />
+          <div class="eq-bands" id="eq-bands"></div>
+          <div class="btn-group" style="margin-top:12px">
+            <button class="btn primary sm" id="btn-save-eq">Save &amp; Apply</button>
+            <button class="btn danger sm" id="btn-del-eq" hidden>Delete</button>
+            <button class="btn sm" id="btn-cancel-eq">Cancel</button>
+          </div>
         </div>
       </div>
     </div>

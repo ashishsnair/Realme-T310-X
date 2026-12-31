@@ -23,8 +23,8 @@ sed 's/<manifest /<manifest package="dev.t310companion" /' \
   --java "$OUT/gen" \
   --min-sdk-version 28 \
   --target-sdk-version 34 \
-  --version-code 3 \
-  --version-name 1.1.1 \
+  --version-code 4 \
+  --version-name 1.2.0 \
   -o "$OUT/unsigned.apk" \
   "$OUT/res.zip"
 

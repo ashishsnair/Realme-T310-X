@@ -127,6 +127,109 @@
     act("set_feature", "windNoise", !current);
   });
 
+  // EQ mode tabs (Pro EQ 10-band vs Earbuds 6-band)
+  let eqTab = "pro";
+  document.querySelectorAll("[data-eq-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      eqTab = btn.dataset.eqTab;
+      document.querySelectorAll("[data-eq-tab]").forEach((b) => {
+        const active = b.dataset.eqTab === eqTab;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-selected", active ? "true" : "false");
+      });
+      $("eq-pane-pro").hidden = eqTab !== "pro";
+      $("eq-pane-buds").hidden = eqTab !== "buds";
+    });
+  });
+
+  // Phone-side Pro EQ controls
+  $("sw-proeq-enabled").addEventListener("click", () => {
+    if (!state || !state.proEq) return;
+    act("proeq_enabled", !state.proEq.enabled);
+  });
+  $("sw-proeq-global").addEventListener("click", () => {
+    if (!state || !state.proEq) return;
+    act("proeq_option", "global", !state.proEq.globalMode);
+  });
+  $("sw-proeq-limiter").addEventListener("click", () => {
+    if (!state || !state.proEq) return;
+    act("proeq_option", "limiter", !state.proEq.limiter);
+  });
+  $("sw-proeq-only").addEventListener("click", () => {
+    if (!state || !state.proEq) return;
+    act("proeq_option", "only_t310", !state.proEq.onlyT310);
+  });
+  $("sw-proeq-flatten").addEventListener("click", () => {
+    if (!state || !state.proEq) return;
+    act("proeq_option", "auto_flatten", !state.proEq.autoFlatten);
+  });
+  $("btn-proeq-auto-preamp").addEventListener("click", () => act("proeq_auto_preamp"));
+  $("btn-proeq-flat").addEventListener("click", () => act("proeq_preset", "flat"));
+  $("proeq-preamp-slider").addEventListener("input", (e) => {
+    const val = parseFloat(e.target.value);
+    $("proeq-preamp-val").textContent = `${val > 0 ? "+" : ""}${val.toFixed(1)} dB`;
+    call("proeq_preamp", val);
+  });
+
+  // Built-in & community preset descriptions for T310 6-band firmware EQ
+  const BUILTIN_EQ_INFO = {
+    "Nature Balance": {
+      tag: "Flat",
+      desc: "Default balanced tuning — best baseline when pairing with Pro EQ or external apps.",
+    },
+    "Bass Boost": {
+      tag: "Warm",
+      desc: "Extra low-end punch and warmth for pop, EDM, and workout tracks.",
+    },
+    "Clear Vocals": {
+      tag: "Vocals",
+      desc: "Lifts midrange frequencies so lyrics, podcasts, and dialogue stand out.",
+    },
+    "Clear Bass": {
+      tag: "Punchy",
+      desc: "Tighter, cleaner bass boost with less bloom than standard Bass Boost.",
+    },
+  };
+
+  const T310_COMMUNITY_EQS = [
+    {
+      name: "Reddit T310 Fix",
+      tag: "Recommended",
+      desc: "Most-shared r/headphonesindia curve: cuts 250 Hz mud, lifts detail & vocals.",
+      gains: [2, -2, 1, 3, 1, 3],
+    },
+    {
+      name: "Balanced Detail",
+      tag: "All-Rounder",
+      desc: "Clean vocals and sharper instrument separation with zero bass bloat.",
+      gains: [1, -1, 3, 3, 1, 1],
+    },
+    {
+      name: "Deep Clean Bass",
+      tag: "Bass",
+      desc: "Strong sub-bass punch with muddy 250 Hz trimmed so vocals stay crisp.",
+      gains: [5, -2, 0, 2, 2, 2],
+    },
+    {
+      name: "Pop & Hip-Hop",
+      tag: "Energetic",
+      desc: "Fuller, louder feel across all bands (keep Volume Enhancer OFF).",
+      gains: [4, 2, 3, 3, 2, 3],
+    },
+    {
+      name: "Rock & Live",
+      tag: "Detail",
+      desc: "Punchy kick drums, forward guitars, and lively cymbals without harshness.",
+      gains: [3, -1, 1, 3, 2, 1],
+    },
+    {
+      name: "Late-Night Smooth",
+      tag: "Warm",
+      desc: "Softens sharp highs for comfortable, fatigue-free long sessions.",
+      gains: [2, 0, 1, 1, -1, -2],
+    },
+  ];
+
   // Custom EQ editor
   $("btn-new-eq").addEventListener("click", () => {
     editingEq = { action: 1, id: 0, name: "Custom", gains: [0, 0, 0, 0, 0, 0] };
@@ -457,7 +560,11 @@
     const eqSub = $("tile-eq-sub");
     eqSub.textContent = "";
     const eqSubText = document.createElement("span");
-    eqSubText.textContent = state.currentEqId != null ? eqName(state.currentEqId) : "Original";
+    if (state.proEq && state.proEq.enabled) {
+      eqSubText.textContent = `Pro: ${state.proEq.presetName}`;
+    } else {
+      eqSubText.textContent = state.currentEqId != null ? eqName(state.currentEqId) : "Original";
+    }
     const eqSubArrow = document.createElement("span");
     eqSubArrow.textContent = "\u203A";
     eqSub.append(eqSubText, eqSubArrow);
@@ -478,17 +585,203 @@
       ? `Updated ${fmtTime(b.updatedAt)}`
       : "realme Buds T310 · Local Bluetooth control";
 
-    // EQ subpage
+    // --- EQ subpage: TAB 1 (Phone-side 10-band Pro EQ) ---
+    const pe = state.proEq;
+    if (pe) {
+      setSwitch($("sw-proeq-enabled"), pe.enabled);
+      setSwitch($("sw-proeq-global"), pe.globalMode);
+      setSwitch($("sw-proeq-limiter"), pe.limiter);
+      setSwitch($("sw-proeq-only"), pe.onlyT310);
+      setSwitch($("sw-proeq-flatten"), pe.autoFlatten);
+
+      const badge = $("proeq-status-badge");
+      badge.className = "badge";
+      if (pe.active) {
+        badge.classList.add("ok");
+        badge.textContent = "Active";
+      } else if (pe.error) {
+        badge.classList.add("err");
+        badge.textContent = "Error";
+      } else if (pe.enabled) {
+        badge.classList.add("warn");
+        badge.textContent = pe.waitingForBuds ? "Standby" : "Waiting";
+      } else {
+        badge.textContent = "Off";
+      }
+      $("proeq-status-desc").textContent = pe.statusText || "10-band DSP with preamp & limiter";
+
+      const errEl = $("proeq-error");
+      if (pe.error) {
+        errEl.hidden = false;
+        errEl.textContent = pe.error;
+      } else {
+        errEl.hidden = true;
+      }
+
+      const preSlider = $("proeq-preamp-slider");
+      if (document.activeElement !== preSlider) {
+        preSlider.value = String(pe.preampDb);
+      }
+      $("proeq-preamp-val").textContent = `${pe.preampDb > 0 ? "+" : ""}${Number(pe.preampDb).toFixed(1)} dB`;
+      const hr = $("proeq-headroom-badge");
+      hr.className = "badge " + (pe.headroomOk ? "ok" : "warn");
+      hr.textContent = `Peak ${pe.peakLabel}`;
+
+      // Build 10-band sliders once, then update values smoothly in place so dragging never stutters
+      const pBands = $("proeq-bands");
+      const labels = pe.labels || ["31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"];
+      const gains = pe.gains || [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+      if (pBands.children.length !== labels.length) {
+        pBands.textContent = "";
+        labels.forEach((hz, idx) => {
+          const wrap = document.createElement("div");
+          wrap.className = "proeq-band";
+          const gv = document.createElement("span");
+          gv.className = "proeq-band-gain";
+          gv.id = `proeq-g-${idx}`;
+          const sl = document.createElement("input");
+          sl.type = "range";
+          sl.id = `proeq-s-${idx}`;
+          sl.min = "-12";
+          sl.max = "12";
+          sl.step = "0.5";
+          sl.addEventListener("input", () => {
+            const val = parseFloat(sl.value);
+            gv.textContent = `${val > 0 ? "+" : ""}${val.toFixed(1).replace(/\.0$/, "")}`;
+            call("proeq_band", idx, val);
+          });
+          const hl = document.createElement("span");
+          hl.className = "proeq-band-hz";
+          hl.textContent = hz;
+          wrap.append(gv, sl, hl);
+          pBands.appendChild(wrap);
+        });
+      }
+      gains.forEach((g, idx) => {
+        const sl = $(`proeq-s-${idx}`);
+        const gv = $(`proeq-g-${idx}`);
+        if (sl && document.activeElement !== sl) {
+          sl.value = String(g);
+        }
+        if (gv && (!sl || document.activeElement !== sl)) {
+          gv.textContent = `${g > 0 ? "+" : ""}${Number(g).toFixed(1).replace(/\.0$/, "")}`;
+        }
+      });
+
+      // Pro presets list with full descriptions
+      const proList = $("proeq-presets");
+      const proSig = pe.presetId + "|" + (pe.presets || []).length;
+      if (proList.dataset.sig !== proSig) {
+        proList.dataset.sig = proSig;
+        proList.textContent = "";
+        (pe.presets || []).forEach((p) => {
+          const card = document.createElement("button");
+          card.className = "eq-rich-card" + (pe.presetId === p.id ? " active" : "");
+          const head = document.createElement("div");
+          head.className = "eq-rich-head";
+          const nm = document.createElement("span");
+          nm.className = "eq-rich-name";
+          nm.textContent = p.name;
+          const tg = document.createElement("span");
+          tg.className = "eq-rich-tag";
+          tg.textContent = p.tag;
+          head.append(nm, tg);
+          const desc = document.createElement("div");
+          desc.className = "eq-rich-desc";
+          desc.textContent = p.desc;
+          const vals = document.createElement("div");
+          vals.className = "eq-rich-vals";
+          vals.textContent = `${p.gains.map((g) => (g > 0 ? "+" : "") + g.toFixed(1).replace(/\.0$/, "")).join("  ")}  ·  Pre ${p.preampDb > 0 ? "+" : ""}${p.preampDb.toFixed(1)} dB`;
+          card.append(head, desc, vals);
+          card.onclick = () => act("proeq_preset", p.id);
+          proList.appendChild(card);
+        });
+      }
+    }
+
+    // --- EQ subpage: TAB 2 (Earbuds 6-band firmware EQ) ---
     const presetsEl = $("eq-presets");
-    presetsEl.innerHTML = "";
+    presetsEl.textContent = "";
     (state.eqPresets || []).forEach((p) => {
-      const btn = document.createElement("button");
-      btn.className = "preset-btn" + (state.currentEqId === p.id ? " active" : "");
-      btn.textContent = p.name;
-      btn.disabled = !state.connected;
-      btn.onclick = () => act("select_eq", p.id);
-      presetsEl.appendChild(btn);
+      const info = BUILTIN_EQ_INFO[p.name] || { tag: "Preset", desc: "Built-in firmware sound profile." };
+      const card = document.createElement("button");
+      card.className = "eq-rich-card" + (state.currentEqId === p.id ? " active" : "");
+      card.disabled = !state.connected;
+      const head = document.createElement("div");
+      head.className = "eq-rich-head";
+      const nm = document.createElement("span");
+      nm.className = "eq-rich-name";
+      nm.textContent = p.name;
+      const tg = document.createElement("span");
+      tg.className = "eq-rich-tag";
+      tg.textContent = info.tag;
+      head.append(nm, tg);
+      const desc = document.createElement("div");
+      desc.className = "eq-rich-desc";
+      desc.textContent = info.desc;
+      card.append(head, desc);
+      card.onclick = () => act("select_eq", p.id);
+      presetsEl.appendChild(card);
     });
+
+    const commEl = $("eq-community-presets");
+    if (commEl.dataset.sig !== String(state.connected) + "|" + (state.customEqs || []).length) {
+      commEl.dataset.sig = String(state.connected) + "|" + (state.customEqs || []).length;
+      commEl.textContent = "";
+      T310_COMMUNITY_EQS.forEach((cp) => {
+        const card = document.createElement("div");
+        card.className = "eq-rich-card";
+        const head = document.createElement("div");
+        head.className = "eq-rich-head";
+        const nm = document.createElement("span");
+        nm.className = "eq-rich-name";
+        nm.textContent = cp.name;
+        const tg = document.createElement("span");
+        tg.className = "eq-rich-tag";
+        tg.textContent = cp.tag;
+        head.append(nm, tg);
+        const desc = document.createElement("div");
+        desc.className = "eq-rich-desc";
+        desc.textContent = cp.desc;
+        const actRow = document.createElement("div");
+        actRow.className = "eq-rich-actions";
+        const vals = document.createElement("span");
+        vals.className = "eq-rich-vals";
+        vals.textContent = cp.gains.map((g) => (g > 0 ? "+" : "") + g).join("  ");
+        const grp = document.createElement("div");
+        grp.className = "btn-group";
+        const loadBtn = document.createElement("button");
+        loadBtn.className = "btn sm";
+        loadBtn.textContent = "Edit";
+        loadBtn.disabled = !state.connected;
+        loadBtn.onclick = () => {
+          const full = (state.customEqs || []).length >= 3;
+          editingEq = full
+            ? { action: 2, id: state.customEqs[0].id, name: cp.name, gains: [...cp.gains] }
+            : { action: 1, id: 0, name: cp.name, gains: [...cp.gains] };
+          renderEqEditor();
+          $("eq-editor").scrollIntoView({ behavior: "smooth", block: "center" });
+        };
+        const applyBtn = document.createElement("button");
+        applyBtn.className = "btn primary sm";
+        applyBtn.textContent = "Save";
+        applyBtn.disabled = !state.connected;
+        applyBtn.onclick = async () => {
+          const existing = (state.customEqs || []).find((c) => c.name === cp.name);
+          if (existing) {
+            await act("save_custom_eq", 2, existing.id, cp.name, cp.gains);
+          } else if ((state.customEqs || []).length < 3) {
+            await act("save_custom_eq", 1, 0, cp.name, cp.gains);
+          } else {
+            toast("All 3 slots full — tap Edit to replace a slot.");
+          }
+        };
+        grp.append(loadBtn, applyBtn);
+        actRow.append(vals, grp);
+        card.append(head, desc, actRow);
+        commEl.appendChild(card);
+      });
+    }
 
     const customEl = $("custom-eq-list");
     customEl.innerHTML = "";

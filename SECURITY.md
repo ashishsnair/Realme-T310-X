@@ -4,14 +4,14 @@
 
 | Version | Supported |
 |---|---|
-| `1.1.x` | Yes |
-| `< 1.1.0` | No |
+| `1.2.x` | Yes |
+| `< 1.2.0` | No |
 
 ## Security Architecture
 
 Realme T310 X is designed to be offline and minimal:
 
-- **No network permissions:** `AndroidManifest.xml` requests no `INTERNET`, location, or external storage permissions.
+- **No network permissions:** `AndroidManifest.xml` requests no `INTERNET`, location, or external storage permissions (only Bluetooth, foreground/notification, and normal offline `MODIFY_AUDIO_SETTINGS` for the optional Pro EQ).
 - **Local storage only:** Preferences, listening stats, and battery history stay on-device in private `SharedPreferences` (`MODE_PRIVATE`, `android:allowBackup="false"`).
 - **Hardened offline WebView:** Only bundled assets under `appassets.androidplatform.net` are served, with a strict Content Security Policy, disabled file/content/DOM storage access, path traversal checks, `textContent` rendering for untrusted Bluetooth strings, and an exact external URL allowlist (`https://github.com/ashishsnair`).
 - **Bounded Bluetooth parsing:** Incoming RFCOMM/SPP frames enforce maximum frame and buffer limits (`64 KB` / `128 KB`) to prevent oversized-frame memory exhaustion.
