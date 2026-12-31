@@ -25,10 +25,12 @@ Control your **realme Buds T310** on Android, without the realme Link app.
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/agile-white.png" width="22%" alt="Agile White" />
-  <img src="docs/screenshots/monet-purple.png" width="22%" alt="Monet Purple (Lavender)" />
-  <img src="docs/screenshots/vibrant-black.png" width="22%" alt="Vibrant Black" />
-  <img src="docs/screenshots/controls-grid.png" width="22%" alt="Controls & Settings Grid" />
+  <img src="docs/screenshots/homepage-white.jpg" width="30%" alt="Homepage — Agile White" />
+  <img src="docs/screenshots/homepage-black.jpg" width="30%" alt="Homepage — Vibrant Black" />
+  <img src="docs/screenshots/homepage-controls.jpg" width="30%" alt="Homepage — Controls Grid" />
+</p>
+<p align="center">
+  <sub>Homepage</sub>
 </p>
 
 ---
