@@ -18,6 +18,10 @@ Control your **realme Buds T310** on Android, without the realme Link app.
 
 ---
 
+<p align="center">
+  <img src="docs/banner.jpg" width="100%" alt="Realme T310 X — Light (1MB), Widget Support, No sign in required, Safe" />
+</p>
+
 ## Screenshots
 
 <p align="center">
