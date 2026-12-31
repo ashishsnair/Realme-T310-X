@@ -8,6 +8,10 @@ Control your **realme Buds T310** on Android, without the realme Link app.
 
 **[Download](https://github.com/ashishsnair/Realme-T310-X/releases/latest)** · [What's new](https://github.com/ashishsnair/Realme-T310-X/releases) · [Report a problem](https://github.com/ashishsnair/Realme-T310-X/issues)
 
+<a href="https://github.com/ashishsnair/Realme-T310-X/releases">
+  <img src="https://img.shields.io/github/downloads/ashishsnair/Realme-T310-X/total?style=flat-square&label=downloads" alt="Total downloads" />
+</a>
+
 </div>
 
 - **Zero internet permissions** · Zero analytics · Zero cloud sync · Zero external runtime dependencies
