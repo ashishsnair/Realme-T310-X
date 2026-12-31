@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_dark">#000000</color>
+    <color name="bg_light">#F5F7FA</color>
+    <color name="accent">#000000</color>
+    <!-- 2x2 Widget: Light mode -->
+    <color name="widget_card_bg">#E5E5EA</color>
+    <color name="widget_text_ink">#111113</color>
+    <color name="widget_lr_bg">#FFFFFF</color>
+    <color name="widget_lr_ink">#000000</color>
+</resources>

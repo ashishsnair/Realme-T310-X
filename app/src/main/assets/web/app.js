@@ -1,0 +1,848 @@
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let state = null;
+  let activePage = "home";
+  let lastAncLevel = "ANC_MAX";
+  let showDiagnostics = false;
+  let seq = 0;
+  const pending = new Map();
+  let editingEq = null;
+  let toastTimer = null;
+
+  function call(method, ...args) {
+    return new Promise((resolve) => {
+      const id = ++seq;
+      pending.set(id, resolve);
+      if (window.T310Android) {
+        window.T310Android.call(id, method, JSON.stringify(args));
+      } else {
+        resolve({ ok: false, message: "Native bridge unavailable" });
+      }
+    });
+  }
+
+  window.__reply = (id, res) => {
+    const fn = pending.get(id);
+    if (fn) {
+      pending.delete(id);
+      fn(res);
+    }
+  };
+
+  window.__insets = (top, bottom) => {
+    document.documentElement.style.setProperty("--inset-top", `${top}px`);
+    document.documentElement.style.setProperty("--inset-bottom", `${bottom}px`);
+  };
+
+  window.__theme = () => {
+    // Pure AMOLED black design matching reference
+  };
+
+  window.__state = (next) => {
+    state = next;
+    render();
+  };
+
+  window.__back = () => {
+    if (activePage !== "home") {
+      openPage("home");
+      return true;
+    }
+    return false;
+  };
+
+  function openPage(name) {
+    activePage = name;
+    document.querySelectorAll(".page").forEach((p) => {
+      p.classList.toggle("active", p.id === `page-${name}`);
+    });
+    window.scrollTo(0, 0);
+  }
+
+  function toast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+  }
+
+  async function act(method, ...args) {
+    const res = await call(method, ...args);
+    if (res && res.message) toast(res.message);
+    return res;
+  }
+
+  // Navigation via tiles and back buttons
+  document.querySelectorAll("[data-open]").forEach((tile) => {
+    tile.addEventListener("click", () => openPage(tile.dataset.open));
+  });
+  document.querySelectorAll("[data-back]").forEach((btn) => {
+    btn.addEventListener("click", () => openPage("home"));
+  });
+
+  // Reconnect / Refresh pill
+  $("btn-reconnect").addEventListener("click", () => {
+    if (!state) return;
+    if (state.connected) {
+      act("refresh_battery");
+    } else if (state.linkState === "connecting") {
+      act("disconnect");
+    } else {
+      act("connect");
+    }
+  });
+
+  $("btn-fix").addEventListener("click", () => {
+    if (state && state.missing) call("fix", state.missing);
+  });
+
+  // Noise Control circles
+  document.querySelectorAll("[data-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const m = btn.dataset.mode;
+      act("set_noise", m === "ANC" ? lastAncLevel : m);
+    });
+  });
+
+  // ANC strength level selector (Min / Moderate / Max)
+  document.querySelectorAll("[data-anc-level]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      lastAncLevel = btn.dataset.ancLevel;
+      act("set_noise", lastAncLevel);
+    });
+  });
+
+  // Enhance Voice toggle (inside Noise Control card when Transparency is active)
+  $("sw-home-voice").addEventListener("click", () => {
+    if (!state || !state.connected) return;
+    const current = !!(state.features && state.features.voiceEnhancement);
+    act("set_feature", "voiceEnhancement", !current);
+  });
+
+  // Wind noise reduction toggle (inside Noise Control card for ANC & Transparency)
+  $("sw-home-wind").addEventListener("click", () => {
+    if (!state || !state.connected) return;
+    const current = !!(state.features && state.features.windNoise);
+    act("set_feature", "windNoise", !current);
+  });
+
+  // Custom EQ editor
+  $("btn-new-eq").addEventListener("click", () => {
+    editingEq = { action: 1, id: 0, name: "Custom", gains: [0, 0, 0, 0, 0, 0] };
+    renderEqEditor();
+  });
+  $("btn-cancel-eq").addEventListener("click", () => {
+    editingEq = null;
+    $("eq-editor").hidden = true;
+  });
+  $("btn-save-eq").addEventListener("click", async () => {
+    if (!editingEq) return;
+    const name = $("eq-name-input").value.trim() || "Custom";
+    const res = await act("save_custom_eq", editingEq.action, editingEq.id, name, editingEq.gains);
+    if (res.ok) {
+      editingEq = null;
+      $("eq-editor").hidden = true;
+    }
+  });
+  $("btn-del-eq").addEventListener("click", async () => {
+    if (!editingEq || editingEq.action !== 2) return;
+    const res = await act("save_custom_eq", 3, editingEq.id, editingEq.name, [0, 0, 0, 0, 0, 0]);
+    if (res.ok) {
+      editingEq = null;
+      $("eq-editor").hidden = true;
+    }
+  });
+
+  // Find earbuds (stereo A2DP finder tone)
+  $("btn-ring-both").addEventListener("click", () => act("ring", true, "both"));
+  $("btn-ring-left").addEventListener("click", () => act("ring", true, "left"));
+  $("btn-ring-right").addEventListener("click", () => act("ring", true, "right"));
+  $("btn-ring-stop").addEventListener("click", () => act("ring", false, "both"));
+
+  // Dual-device connection toggle
+  $("sw-dual-enabled").addEventListener("click", () => {
+    if (!state || !state.connected) return;
+    const current = !!(state.features && state.features.dualEnabled);
+    act("set_feature", "dualEnabled", !current);
+  });
+
+  // Stats
+  $("btn-clear-stats").addEventListener("click", () => act("clear_stats"));
+
+  // Lab & settings
+  $("btn-lab-disconnect").addEventListener("click", () => {
+    if (!state) return;
+    if (state.connected || state.linkState === "connecting") act("disconnect");
+    else act("connect");
+  });
+  $("sw-auto").addEventListener("click", () => state && act("set_option", "auto_connect", !state.autoConnect));
+  $("sw-bg").addEventListener("click", () => state && act("set_option", "background_service", !state.backgroundService));
+  $("sw-low-alert").addEventListener("click", () => state && act("set_option", "low_battery_alert", !state.lowBatteryAlert));
+  $("sw-diag").addEventListener("click", () => {
+    showDiagnostics = !showDiagnostics;
+    setSwitch($("sw-diag"), showDiagnostics);
+    $("diag-section").hidden = !showDiagnostics;
+  });
+  $("btn-add-widget").addEventListener("click", () => act("add_widget"));
+  $("btn-add-tile").addEventListener("click", () => act("add_tile"));
+  $("credit-link").addEventListener("click", () => call("open_url", "https://github.com/ashishsnair"));
+  $("sel-device").addEventListener("change", (e) => act("select_device", e.target.value || null));
+  $("sel-color").addEventListener("change", (e) => act("set_color_override", e.target.value));
+  $("btn-run-probe").addEventListener("click", () => act("run_probe"));
+  $("btn-send-raw").addEventListener("click", async () => {
+    const cmd = $("raw-cmd").value.trim();
+    const payload = $("raw-payload").value.trim();
+    $("raw-result").textContent = "Sending...";
+    const res = await call("send_raw", cmd, payload);
+    $("raw-result").textContent = res.message || (res.ok ? "OK" : "Failed");
+  });
+  $("btn-copy-trace").addEventListener("click", () => act("copy_trace"));
+  $("btn-clear-trace").addEventListener("click", () => act("clear_trace"));
+
+  // Helpers
+  function fmtTime(ms) {
+    if (!ms) return "—";
+    return new Date(ms).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  }
+
+  function fmtDur(min) {
+    if (!min || min <= 0) return "0m";
+    if (min < 60) return `${Math.round(min)}m`;
+    return `${Math.floor(min / 60)}h ${Math.round(min % 60)}m`;
+  }
+
+  function setBat(prefix, val, charging) {
+    const icon = $(`bat-icon-${prefix}`);
+    const fill = $(`bat-fill-${prefix}`);
+    const label = $(`bat-val-${prefix}`);
+    if (val == null) {
+      icon.className = "bat-icon empty";
+      fill.style.width = "0%";
+      label.textContent = "—";
+      return;
+    }
+    const pct = Math.max(0, Math.min(100, val));
+    icon.className = "bat-icon" + (pct <= 20 && !charging ? " low" : "");
+    fill.style.width = `${pct}%`;
+    label.innerHTML = `${pct}%${charging ? ' <span class="bat-chg">⚡</span>' : ""}`;
+  }
+
+  function capBadge(el, status, showOk) {
+    if (!el) return;
+    el.className = "badge";
+    if (status === "supported") {
+      if (showOk) {
+        el.hidden = false;
+        el.classList.add("ok");
+        el.textContent = "OK";
+      } else {
+        el.hidden = true;
+      }
+    } else if (status === "unsupported") {
+      el.hidden = false;
+      el.classList.add("err");
+      el.textContent = "Unavailable";
+    } else {
+      el.hidden = false;
+      el.textContent = "Unverified";
+    }
+  }
+
+  function setSwitch(el, on) {
+    el.classList.toggle("on", !!on);
+    el.setAttribute("aria-checked", on ? "true" : "false");
+  }
+
+  function eqName(id) {
+    if (id == null) return "Original";
+    const built = (state.eqPresets || []).find((p) => p.id === id);
+    if (built) return built.name;
+    const cust = (state.customEqs || []).find((c) => c.id === id);
+    if (cust) return cust.name;
+    return `EQ ${id}`;
+  }
+
+  function renderEqEditor() {
+    if (!editingEq) return;
+    $("eq-editor").hidden = false;
+    $("eq-name-input").value = editingEq.name;
+    $("btn-del-eq").hidden = editingEq.action !== 2;
+    const freqs = (state && state.defaultEqFreqs) || [50, 250, 1000, 4000, 8000, 16000];
+    const bands = $("eq-bands");
+    bands.innerHTML = "";
+    freqs.forEach((hz, idx) => {
+      const wrap = document.createElement("div");
+      wrap.className = "eq-band";
+      const val = document.createElement("span");
+      val.className = "eq-gain";
+      val.textContent = `${editingEq.gains[idx] > 0 ? "+" : ""}${editingEq.gains[idx]}`;
+      const slider = document.createElement("input");
+      slider.type = "range";
+      slider.min = -6;
+      slider.max = 6;
+      slider.step = 1;
+      slider.value = editingEq.gains[idx];
+      slider.addEventListener("input", () => {
+        const g = parseInt(slider.value, 10);
+        editingEq.gains[idx] = g;
+        val.textContent = `${g > 0 ? "+" : ""}${g}`;
+      });
+      const lbl = document.createElement("span");
+      lbl.textContent = hz >= 1000 ? `${hz / 1000}k` : `${hz}`;
+      wrap.append(val, slider, lbl);
+      bands.appendChild(wrap);
+    });
+  }
+
+  function render() {
+    if (!state) return;
+
+    // Pill button state
+    const pill = $("btn-reconnect");
+    pill.className = "pill-reconnect";
+    if (state.connected) {
+      pill.classList.add("is-connected");
+      pill.textContent = "connected";
+    } else if (state.linkState === "connecting") {
+      pill.classList.add("is-connecting");
+      pill.textContent = "connecting...";
+    } else if (state.linkState === "error") {
+      pill.classList.add("is-error");
+      pill.textContent = "reconnect";
+    } else {
+      pill.textContent = "reconnect";
+    }
+    $("hero-meta").textContent = state.firmware ? `FW ${state.firmware}` : "";
+
+    // Crash banner
+    const cb = $("crash-banner");
+    if (state.crashReport) {
+      cb.hidden = false;
+      cb.innerHTML = `Previous crash captured. <button class="btn sm" id="c-copy">Copy</button> <button class="btn sm" id="c-clr">Dismiss</button>`;
+      $("c-copy").onclick = () => act("copy_crash");
+      $("c-clr").onclick = () => act("clear_crash");
+    } else {
+      cb.hidden = true;
+    }
+
+    // Error / disconnect notice
+    const notice = $("conn-notice");
+    if (!state.connected && state.linkDetail && state.linkDetail !== "Not connected" && state.linkDetail !== "Disconnected") {
+      notice.hidden = false;
+      notice.className = "notice-box" + (state.linkState === "error" ? "" : " warn");
+      notice.textContent = state.linkDetail;
+    } else {
+      notice.hidden = true;
+    }
+
+    const fixBtn = $("btn-fix");
+    if (!state.connected && state.missing && state.missing !== "unsupported") {
+      fixBtn.hidden = false;
+      fixBtn.textContent = {
+        permission: "Grant Bluetooth Permission",
+        bluetooth: "Turn On Bluetooth",
+        pairing: "Pair realme Buds T310",
+      }[state.missing] || "Fix Connection";
+    } else {
+      fixBtn.hidden = true;
+    }
+
+    // Colorway auto-detection: 1 = Agile White, 10 (0x0A) = Monet Purple, any other code = Vibrant Black
+    const COLOR_MAP = {
+      1: "white",
+      10: "purple",
+    };
+    const COLOR_NAMES = {
+      white: "Agile White",
+      purple: "Monet Purple",
+      black: "Vibrant Black",
+    };
+    const detectedColor = state.colorId != null ? (COLOR_MAP[state.colorId] || "black") : null;
+    const activeColor = state.colorOverride && state.colorOverride !== "auto"
+      ? state.colorOverride
+      : (detectedColor || "white");
+    document.documentElement.setAttribute("data-colorway", activeColor);
+
+    const budL = $("img-bud-left");
+    const budR = $("img-bud-right");
+    const caseEl = $("img-case");
+    if (activeColor === "purple") {
+      budL.src = "bud_left_purple.png";
+      budR.src = "bud_right_purple.png";
+      caseEl.src = "case_purple.png";
+      caseEl.className = "case-img is-transparent";
+      budL.className = "bud-img bud-left-img";
+      budR.className = "bud-img bud-right-img";
+    } else if (activeColor === "black") {
+      budL.src = "bud_left_black.png";
+      budR.src = "bud_right_black.png";
+      caseEl.src = "case_black.png";
+      caseEl.className = "case-img is-transparent";
+      budL.className = "bud-img bud-left-img";
+      budR.className = "bud-img bud-right-img";
+    } else {
+      budL.src = "bud_left.png";
+      budR.src = "bud_right.png";
+      caseEl.src = "case.png";
+      caseEl.className = "case-img";
+      budL.className = "bud-img bud-left-img";
+      budR.className = "bud-img bud-right-img";
+    }
+
+    const selColor = $("sel-color");
+    if (document.activeElement !== selColor) {
+      selColor.value = state.colorOverride || "auto";
+    }
+    const cd = $("color-detect-desc");
+    if (state.colorId != null) {
+      const name = detectedColor ? COLOR_NAMES[detectedColor] : "Vibrant Black";
+      const prefix = state.connected ? "Detected code" : "Last detected";
+      cd.textContent = `${prefix}: ${state.colorId} (${state.colorRaw || ""}) — ${name}`;
+    } else {
+      cd.textContent = "Connect to read color ID from earbuds.";
+    }
+
+    // Battery icons
+    const b = state.battery;
+    setBat("l", b.left, b.chargingLeft);
+    setBat("r", b.right, b.chargingRight);
+    setBat("c", b.case, b.chargingCase);
+
+    // Noise control circles
+    const mode = state.mode;
+    const isAnc = state.connected && mode && mode.startsWith("ANC");
+    if (mode === "ANC_MILD" || mode === "ANC_MODERATE" || mode === "ANC_MAX") {
+      lastAncLevel = mode;
+    } else if (mode === "ANC") {
+      lastAncLevel = "ANC_MAX";
+    }
+    document.querySelectorAll("[data-mode]").forEach((btn) => {
+      const m = btn.dataset.mode;
+      const isActive = state.connected && (mode === m || (m === "ANC" && isAnc));
+      btn.classList.toggle("active", !!isActive);
+      btn.disabled = !state.connected;
+    });
+
+    // ANC level / Enhance Voice / Wind Noise Reduction controls
+    const isTrans = state.connected && mode === "TRANSPARENCY";
+    $("anc-extras").hidden = !(isAnc || isTrans);
+    $("anc-level-section").hidden = !isAnc;
+    $("anc-voice-row").hidden = !isTrans;
+    if (isAnc || isTrans) {
+      if (isAnc) {
+        const curLvl = mode === "ANC" ? "ANC_MAX" : mode;
+        document.querySelectorAll("[data-anc-level]").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.ancLevel === curLvl);
+          btn.disabled = !state.connected;
+        });
+      }
+      if (isTrans) {
+        const hasVoice = state.features && Object.prototype.hasOwnProperty.call(state.features, "voiceEnhancement");
+        const voiceOn = !!(hasVoice && state.features.voiceEnhancement);
+        setSwitch($("sw-home-voice"), voiceOn);
+        $("anc-voice-sub").textContent = hasVoice
+          ? (voiceOn ? "Enabled" : "Makes voices clearer")
+          : "Try toggle (unverified on this firmware)";
+      }
+      const hasWind = state.features && Object.prototype.hasOwnProperty.call(state.features, "windNoise");
+      const windOn = !!(hasWind && state.features.windNoise);
+      setSwitch($("sw-home-wind"), windOn);
+      $("anc-wind-sub").textContent = hasWind
+        ? (windOn ? "Enabled" : "Softens wind around microphones")
+        : "Try toggle (unverified on this firmware)";
+    }
+
+    // Tile subtitles
+    $("tile-eq-sub").innerHTML = `<span>${state.currentEqId != null ? eqName(state.currentEqId) : "Original"}</span><span>&rsaquo;</span>`;
+    const gCount = Object.keys(state.gestures || {}).length;
+    $("tile-gestures-sub").innerHTML = `<span>${gCount > 0 ? `${gCount} mapped` : state.capabilities.gestures === "unsupported" ? "Unavailable" : "Configure"}</span><span>&rsaquo;</span>`;
+    $("tile-find-sub").innerHTML = `<span>${state.ringing ? "Ringing" : "Ring"}</span><span>&rsaquo;</span>`;
+    $("tile-find-sub").className = "tile-sub" + (state.ringing ? " warn" : "");
+    const AUDIO_FEATURE_KEYS = ["spatialAudio", "gameMode", "volumeEnhancer"];
+    const fCount = AUDIO_FEATURE_KEYS.filter((k) =>
+      k === "volumeEnhancer" ? state.volumeEnhancer != null : (state.features && k in state.features)
+    ).length;
+    $("tile-features-sub").innerHTML = `<span>${fCount > 0 ? `${fCount} options` : "Audio"}</span><span>&rsaquo;</span>`;
+    const pCount = (state.peerDevices || []).length;
+    $("tile-dual-sub").innerHTML = `<span>${pCount > 0 ? `${pCount} paired` : "Manage"}</span><span>&rsaquo;</span>`;
+    $("tile-stats-sub").innerHTML = `<span>${state.stats.totalMinutes > 0 ? fmtDur(state.stats.totalMinutes) : "History"}</span><span>&rsaquo;</span>`;
+    $("tile-lab-sub").innerHTML = `<span>${state.firmware ? `FW ${state.firmware}` : "Preferences"}</span><span>&rsaquo;</span>`;
+    $("home-footer").textContent = b.updatedAt
+      ? `Updated ${fmtTime(b.updatedAt)}`
+      : "realme Buds T310 · Local Bluetooth control";
+
+    // EQ subpage
+    const presetsEl = $("eq-presets");
+    presetsEl.innerHTML = "";
+    (state.eqPresets || []).forEach((p) => {
+      const btn = document.createElement("button");
+      btn.className = "preset-btn" + (state.currentEqId === p.id ? " active" : "");
+      btn.textContent = p.name;
+      btn.disabled = !state.connected;
+      btn.onclick = () => act("select_eq", p.id);
+      presetsEl.appendChild(btn);
+    });
+
+    const customEl = $("custom-eq-list");
+    customEl.innerHTML = "";
+    if (!state.customEqs || state.customEqs.length === 0) {
+      customEl.className = "row-desc";
+      customEl.textContent = "No custom profiles stored on earbuds.";
+    } else {
+      customEl.className = "";
+      state.customEqs.forEach((c) => {
+        const row = document.createElement("div");
+        row.className = "row";
+        row.innerHTML = `<div class="row-info"><div class="row-label">${c.name}${c.selected ? ' <span class="badge ok">Active</span>' : ""}</div><div class="row-desc">${c.gains.map((g) => (g > 0 ? "+" : "") + g).join(" / ")} dB</div></div>`;
+        const grp = document.createElement("div");
+        grp.className = "btn-group";
+        const useBtn = document.createElement("button");
+        useBtn.className = "btn sm";
+        useBtn.textContent = "Use";
+        useBtn.disabled = !state.connected;
+        useBtn.onclick = () => act("select_eq", c.id);
+        const edBtn = document.createElement("button");
+        edBtn.className = "btn sm";
+        edBtn.textContent = "Edit";
+        edBtn.disabled = !state.connected;
+        edBtn.onclick = () => {
+          editingEq = { action: 2, id: c.id, name: c.name, gains: [...c.gains] };
+          renderEqEditor();
+        };
+        grp.append(useBtn, edBtn);
+        row.appendChild(grp);
+        customEl.appendChild(row);
+      });
+    }
+    $("btn-new-eq").disabled = !state.connected || (state.customEqs && state.customEqs.length >= 3);
+
+    // Gestures subpage (T310-specific allowed actions only; avoid rebuilding while focused)
+    const GESTURE_ORDER = [
+      "left:double", "left:triple", "left:hold",
+      "right:double", "right:triple", "right:hold",
+    ];
+    const TOUCH_TITLES = {
+      double: "Double Tap",
+      triple: "Triple Tap",
+      hold: "Touch & Hold",
+    };
+    const GESTURE_OPTIONS = {
+      double: [
+        { code: 0x01, label: "Play/Pause" },
+        { code: 0x06, label: "Next Track" },
+        { code: 0x04, label: "Voice Assistant" },
+        { code: 0x00, label: "None" },
+      ],
+      triple: [
+        { code: 0x05, label: "Previous Track" },
+        { code: 0x06, label: "Next Track" },
+        { code: 0x11, label: "Game Mode" },
+        { code: 0x04, label: "Voice Assistant" },
+        { code: 0x00, label: "None" },
+      ],
+      hold: [
+        { code: 0x08, label: "Switch Noise Control" },
+        { code: 0x04, label: "Voice Assistant" },
+        { code: 0x11, label: "Game Mode" },
+        { code: 0x00, label: "None" },
+      ],
+    };
+
+    capBadge($("gestures-cap-badge"), state.capabilities.gestures);
+    const gBody = $("gestures-body");
+    const rawGestures = state.gestures || {};
+    const visibleKeys = GESTURE_ORDER.filter((k) => k in rawGestures);
+    const gSig = JSON.stringify(rawGestures) + "|" + state.connected;
+    const gFocused = gBody.contains(document.activeElement);
+    if (!gFocused && gBody.dataset.sig !== gSig) {
+      gBody.dataset.sig = gSig;
+      if (!state.connected) {
+        gBody.className = "row-desc";
+        gBody.textContent = "Connect to probe whether your T310 exposes 0x0108/0x0401 gesture controls.";
+      } else if (visibleKeys.length === 0) {
+        gBody.className = "row-desc";
+        gBody.textContent = "Your T310 firmware did not return configurable gestures for 0x0108.";
+      } else {
+        gBody.className = "";
+        gBody.innerHTML = "";
+        ["left", "right"].forEach((side) => {
+          const touches = ["double", "triple", "hold"].filter((t) => `${side}:${t}` in rawGestures);
+          if (touches.length === 0) return;
+          const section = document.createElement("div");
+          section.className = "gesture-section";
+          const head = document.createElement("div");
+          head.className = "gesture-section-head";
+          head.innerHTML = `<span class="gesture-section-badge">${side === "left" ? "L" : "R"}</span><span>${side === "left" ? "Left" : "Right"}</span>`;
+          section.appendChild(head);
+
+          touches.forEach((touch) => {
+            const key = `${side}:${touch}`;
+            const current = rawGestures[key] === 0x03 ? 0x04 : rawGestures[key];
+            const opts = GESTURE_OPTIONS[touch] || [];
+            const row = document.createElement("div");
+            row.className = "row";
+            row.innerHTML = `<div class="row-info"><div class="row-label">${TOUCH_TITLES[touch] || touch}</div></div>`;
+            const sel = document.createElement("select");
+            sel.style.width = "168px";
+            let matched = false;
+            opts.forEach((item) => {
+              const o = document.createElement("option");
+              o.value = item.code;
+              o.textContent = item.label;
+              if (current === item.code) {
+                o.selected = true;
+                matched = true;
+              }
+              sel.appendChild(o);
+            });
+            if (!matched) {
+              const curOpt = document.createElement("option");
+              curOpt.value = current;
+              curOpt.textContent = (state.gestureLabels && state.gestureLabels[current]) || `Current (0x${current.toString(16)})`;
+              curOpt.selected = true;
+              sel.prepend(curOpt);
+            }
+            sel.onchange = () => act("set_gesture", side, touch, Number(sel.value));
+            row.appendChild(sel);
+            section.appendChild(row);
+          });
+          gBody.appendChild(section);
+        });
+      }
+    }
+
+    // Touch & Hold: Switch Noise Control Modes cycle mask (0x08 ANC, 0x01 Off, 0x02 Transparency)
+    const cycleBody = $("anc-cycle-body");
+    const cycleBadge = $("anc-cycle-badge");
+    const cycleMask = state.ancCycleMask;
+    const CYCLE_MODES = [
+      { bit: 0x08, label: "Noise Cancellation" },
+      { bit: 0x01, label: "Off" },
+      { bit: 0x02, label: "Transparency Mode" },
+    ];
+    if (!state.connected) {
+      cycleBadge.hidden = false;
+      cycleBadge.className = "badge";
+      cycleBadge.textContent = "Hold";
+      cycleBody.className = "row-desc";
+      cycleBody.textContent = "Connect to configure which modes Touch & Hold cycles through.";
+    } else if (cycleMask == null) {
+      cycleBadge.hidden = false;
+      cycleBadge.className = "badge err";
+      cycleBadge.textContent = "Unverified";
+      cycleBody.className = "row-desc";
+      cycleBody.textContent = "Your T310 firmware did not report an ANC cycle mask (0x010C [02 01]).";
+    } else {
+      cycleBadge.hidden = true;
+      cycleBody.className = "";
+      cycleBody.innerHTML = "";
+      CYCLE_MODES.forEach((m) => {
+        const on = (cycleMask & m.bit) !== 0;
+        const row = document.createElement("div");
+        row.className = "row";
+        row.innerHTML = `<div class="row-info"><div class="row-label">${m.label}</div></div>`;
+        const sw = document.createElement("button");
+        sw.className = "switch" + (on ? " on" : "");
+        sw.setAttribute("role", "switch");
+        sw.setAttribute("aria-checked", on ? "true" : "false");
+        sw.onclick = () => {
+          const next = on ? (cycleMask & ~m.bit) : (cycleMask | m.bit);
+          const count = [0x08, 0x01, 0x02].filter((b) => (next & b) !== 0).length;
+          if (count < 2) {
+            toast("Keep at least 2 modes enabled to cycle.");
+            return;
+          }
+          act("set_anc_cycle", next);
+        };
+        row.appendChild(sw);
+        cycleBody.appendChild(row);
+      });
+    }
+
+    // Find subpage
+    $("btn-ring-stop").hidden = !state.ringing;
+    ["btn-ring-both", "btn-ring-left", "btn-ring-right"].forEach((id) => {
+      $(id).disabled = false;
+    });
+
+    // Features subpage (Spatial Audio, Game Mode, Volume Enhancer only)
+    const featKeys = AUDIO_FEATURE_KEYS.filter((k) =>
+      k === "volumeEnhancer" ? state.volumeEnhancer != null : (state.features && k in state.features)
+    );
+    const fNames = {
+      spatialAudio: "Spatial Audio",
+      gameMode: "Game Mode",
+      volumeEnhancer: "Volume Enhancer",
+    };
+    const fDescs = {
+      spatialAudio: "Wider 3D surround soundstage",
+      gameMode: "Lower audio delay for gaming and video",
+      volumeEnhancer: "Raises maximum playback volume",
+    };
+    const fBody = $("features-body");
+    if (!state.connected) {
+      fBody.className = "row-desc";
+      fBody.textContent = "Connect to adjust Spatial Audio, Game Mode, and Volume Enhancer.";
+    } else if (featKeys.length === 0) {
+      fBody.className = "row-desc";
+      fBody.textContent = "No audio options were reported by your earbuds.";
+    } else {
+      fBody.className = "";
+      fBody.innerHTML = "";
+      featKeys.forEach((k) => {
+        const val = k === "volumeEnhancer" ? state.volumeEnhancer : state.features[k];
+        const row = document.createElement("div");
+        row.className = "row";
+        row.innerHTML = `<div class="row-info"><div class="row-label">${fNames[k] || k}</div><div class="row-desc">${fDescs[k] || ""}</div></div>`;
+        const sw = document.createElement("button");
+        sw.className = "switch" + (val ? " on" : "");
+        sw.onclick = () => act("set_feature", k, !val);
+        row.appendChild(sw);
+        fBody.appendChild(row);
+      });
+    }
+
+    // Dual device subpage
+    const hasDual = state.features && Object.prototype.hasOwnProperty.call(state.features, "dualEnabled");
+    const dualOn = !!(hasDual && state.features.dualEnabled);
+    setSwitch($("sw-dual-enabled"), dualOn);
+    $("sw-dual-enabled").disabled = !state.connected;
+    $("dual-toggle-desc").textContent = !state.connected
+      ? "Connect to manage dual-device connection"
+      : hasDual
+        ? (dualOn ? "Enabled — stay connected to two devices at once" : "Disabled — single device connection only")
+        : "Try toggle to switch dual-device mode";
+
+    capBadge($("dual-cap-badge"), state.capabilities.devices);
+    const dBody = $("dual-body");
+    if (!state.connected) {
+      dBody.className = "row-desc";
+      dBody.textContent = "Connect to probe 0x0112 paired device list.";
+    } else if (!state.peerDevices || state.peerDevices.length === 0) {
+      dBody.className = "row-desc";
+      dBody.textContent = "No dual-device list returned by your T310 firmware.";
+    } else {
+      dBody.className = "";
+      dBody.innerHTML = "";
+      state.peerDevices.forEach((d) => {
+        const row = document.createElement("div");
+        row.className = "row";
+        row.innerHTML = `<div class="row-info"><div class="row-label">${d.name}${d.isThisDevice ? ' <span class="badge ok">This Phone</span>' : ""}</div><div class="row-desc">${d.address} · ${d.connected ? "Connected" : "Paired"}</div></div>`;
+        const btn = document.createElement("button");
+        btn.className = "btn sm";
+        btn.textContent = d.connected ? "Disconnect" : "Connect";
+        btn.onclick = () => act("device_action", d.code, d.connected ? 0 : 1);
+        row.appendChild(btn);
+        dBody.appendChild(row);
+      });
+    }
+
+    // Stats subpage
+    const st = state.stats;
+    $("st-total").textContent = fmtDur(st.totalMinutes);
+    $("st-sessions").textContent = String(st.sessionCount || 0);
+    $("st-drain").textContent = st.estimatedDrainPctPerHour != null ? `${st.estimatedDrainPctPerHour}%/h` : "—";
+    $("st-life").textContent = st.estimatedHoursPerCharge != null ? `${st.estimatedHoursPerCharge}h` : "—";
+    $("st-last-conn").textContent = fmtTime(st.lastConnectedAt);
+    $("st-last-disc").textContent = fmtTime(st.lastDisconnectedAt);
+
+    const chart = $("st-chart");
+    chart.innerHTML = "";
+    const recentDays = (st.days || []).slice(-7);
+    if (recentDays.length === 0) {
+      chart.innerHTML = `<div class="row-desc" style="margin:auto">No listening data recorded yet.</div>`;
+    } else {
+      const max = Math.max(10, ...recentDays.map((d) => d.totalMin));
+      recentDays.forEach((d) => {
+        const col = document.createElement("div");
+        col.className = "bar-col";
+        const fill = document.createElement("div");
+        fill.className = "bar-fill";
+        fill.style.height = `${Math.max(4, Math.round((d.totalMin / max) * 86))}px`;
+        const lbl = document.createElement("div");
+        lbl.className = "bar-lbl";
+        lbl.textContent = d.date.slice(5);
+        col.append(fill, lbl);
+        chart.appendChild(col);
+      });
+    }
+
+    const bh = st.batteryHistory || [];
+    $("st-bat-history").textContent = bh.length === 0
+      ? "No samples recorded yet."
+      : bh.slice(-16).reverse().map((s) =>
+        `${fmtTime(s.t)}  L:${s.l ?? "—"}${s.cl ? "+" : ""}  R:${s.r ?? "—"}${s.cr ? "+" : ""}  C:${s.c ?? "—"}${s.cb ? "+" : ""}`
+      ).join("\n");
+
+    const ss = st.sessions || [];
+    $("st-session-list").textContent = ss.length === 0
+      ? "No completed sessions yet."
+      : ss.slice(0, 8).map((s) =>
+        `${fmtTime(s.start)} → ${fmtTime(s.end)} (${fmtDur((s.end - s.start) / 60000)})`
+      ).join("\n");
+
+    // Lab subpage
+    $("lab-link-desc").textContent = state.connected ? `Connected · ${state.deviceName}` : state.linkDetail || "Disconnected";
+    $("btn-lab-disconnect").textContent = state.connected ? "Disconnect" : state.linkState === "connecting" ? "Cancel" : "Connect";
+    setSwitch($("sw-auto"), state.autoConnect);
+    setSwitch($("sw-bg"), state.backgroundService);
+    setSwitch($("sw-low-alert"), state.lowBatteryAlert);
+
+    const selDev = $("sel-device");
+    const prevVal = state.preferredAddress || "";
+    const devSig = JSON.stringify(state.pairedDevices || []) + "|" + prevVal;
+    if (document.activeElement !== selDev && selDev.dataset.sig !== devSig) {
+      selDev.dataset.sig = devSig;
+      selDev.innerHTML = `<option value="">Auto-detect realme Buds T310</option>`;
+      (state.pairedDevices || []).forEach((d) => {
+        const o = document.createElement("option");
+        o.value = d.address;
+        o.textContent = `${d.name} (${d.address})${d.isT310 ? " ★" : ""}`;
+        if (d.address === prevVal) o.selected = true;
+        selDev.appendChild(o);
+      });
+    }
+    $("active-uuid").textContent = `Active UUID: ${state.activeUuid || "—"}`;
+
+    const capLabels = {
+      firmware: "0x0105 Firmware",
+      battery: "0x0106 Battery",
+      noise: "0x010C Noise Control",
+      eq: "0x010F Current EQ",
+      customEq: "0x0122 Custom EQ",
+      hello: "0x0100 Hello / Abilities",
+      gestures: "0x0108 Gestures",
+      features: "0x010D Feature Switches",
+      spatialAudio: "0x1B Spatial Audio",
+      dualEnabled: "0x11 Dual-Device Toggle",
+      devices: "0x0112 Dual-Device List",
+      volumeEnhancer: "0x0110 Volume Enhancer",
+      worn: "0x0109 In-Ear Worn",
+      ring: "0x0400 Ring / Find Buds",
+    };
+    const cm = $("cap-matrix");
+    cm.innerHTML = "";
+    Object.keys(capLabels).forEach((k) => {
+      const row = document.createElement("div");
+      row.className = "cap-row";
+      const lbl = document.createElement("span");
+      lbl.textContent = capLabels[k];
+      const badge = document.createElement("span");
+      capBadge(badge, state.capabilities[k], true);
+      row.append(lbl, badge);
+      cm.appendChild(row);
+    });
+    if (state.abilitiesRaw) {
+      const extra = document.createElement("div");
+      extra.className = "row-desc";
+      extra.style.marginTop = "8px";
+      extra.textContent = `Abilities bitmap (0x8100): ${state.abilitiesRaw}`;
+      cm.appendChild(extra);
+    }
+
+    $("btn-run-probe").disabled = !state.connected || state.probing;
+    $("btn-run-probe").textContent = state.probing ? "Probing..." : "Run Probe";
+    $("trace-box").textContent = (state.trace || []).length > 0 ? state.trace.join("\n") : "No packets yet.";
+  }
+})();

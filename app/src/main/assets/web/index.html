@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Realme T310 X</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="status-bar-scrim" aria-hidden="true"></div>
+  <div class="nav-bar-scrim" aria-hidden="true"></div>
+  <!-- HOME (scrollable, pure black AMOLED, zero bottom nav) -->
+  <section id="page-home" class="page active">
+    <div class="hero-header">
+      <div class="brand-label">realme</div>
+      <div class="model-title">T310</div>
+      <div class="status-row">
+        <button id="btn-reconnect" class="pill-reconnect">reconnect</button>
+        <span id="hero-meta" class="status-meta"></span>
+      </div>
+    </div>
+
+    <div id="crash-banner" class="notice-box" hidden></div>
+    <div id="conn-notice" class="notice-box warn" hidden></div>
+    <button id="btn-fix" class="btn primary" style="width:100%;margin-top:10px" hidden></button>
+
+    <!-- Staggered Floating Earbuds Hero -->
+    <div class="buds-stage">
+      <img id="img-bud-left" class="bud-img bud-left-img" src="bud_left.png" alt="Left earbud" />
+      <img id="img-bud-right" class="bud-img bud-right-img" src="bud_right.png" alt="Right earbud" />
+
+      <div class="bud-badge bud-badge-left">
+        <div class="lr-circle">L</div>
+        <div class="bat-readout">
+          <span class="bat-icon empty" id="bat-icon-l"><span class="bat-icon-fill" id="bat-fill-l" style="width:0%"></span></span>
+          <span id="bat-val-l">—</span>
+        </div>
+      </div>
+
+      <div class="bud-badge bud-badge-right">
+        <div class="lr-circle">R</div>
+        <div class="bat-readout">
+          <span id="bat-val-r">—</span>
+          <span class="bat-icon empty" id="bat-icon-r"><span class="bat-icon-fill" id="bat-fill-r" style="width:0%"></span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charging Case Pill Card -->
+    <div class="case-pill" id="case-card">
+      <div class="case-left">
+        <img id="img-case" class="case-img" src="case.png" alt="Charging case" />
+        <span class="case-label">Case</span>
+      </div>
+      <div class="bat-readout">
+        <span class="bat-icon empty" id="bat-icon-c"><span class="bat-icon-fill" id="bat-fill-c" style="width:0%"></span></span>
+        <span id="bat-val-c">—</span>
+      </div>
+    </div>
+
+    <!-- Noise Control Card -->
+    <div class="nc-card">
+      <h2 class="nc-title">Noise Control</h2>
+      <div class="nc-grid">
+        <button class="nc-option" data-mode="ANC" aria-label="Noise Cancel">
+          <div class="nc-circle">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <circle cx="12" cy="8.2" r="4.3" fill="none" stroke="currentColor" stroke-width="2" />
+              <circle cx="12" cy="8.2" r="2.2" />
+              <path d="M6.5 18.5c0-2.6 2.5-4.3 5.5-4.3s5.5 1.7 5.5 4.3c0 .9-.7 1.5-1.6 1.5H8.1c-.9 0-1.6-.6-1.6-1.5z" />
+            </svg>
+          </div>
+          <span class="nc-label">Noise Cancel</span>
+        </button>
+
+        <button class="nc-option" data-mode="OFF" aria-label="Normal">
+          <div class="nc-circle">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <circle cx="12" cy="8" r="3.4" />
+              <path d="M6.2 18.4c0-2.7 2.6-4.5 5.8-4.5s5.8 1.8 5.8 4.5c0 .9-.7 1.6-1.6 1.6H7.8c-.9 0-1.6-.7-1.6-1.6z" />
+            </svg>
+          </div>
+          <span class="nc-label">Normal</span>
+        </button>
+
+        <button class="nc-option" data-mode="TRANSPARENCY" aria-label="Transparent">
+          <div class="nc-circle">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <circle cx="12" cy="8.4" r="3" />
+              <path d="M6.6 18.4c0-2.4 2.4-4.1 5.4-4.1s5.4 1.7 5.4 4.1c0 .8-.6 1.4-1.5 1.4H8.1c-.9 0-1.5-.6-1.5-1.4z" />
+              <path d="M6.1 6.2a4.6 4.6 0 0 0 0 4.6M3.8 4.6a7.2 7.2 0 0 0 0 7.8M17.9 6.2a4.6 4.6 0 0 1 0 4.6M20.2 4.6a7.2 7.2 0 0 1 0 7.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+            </svg>
+          </div>
+          <span class="nc-label">Transparent</span>
+        </button>
+      </div>
+
+      <!-- Shown while Noise Cancellation or Transparency is active -->
+      <div id="anc-extras" class="anc-extras" hidden>
+        <div id="anc-level-section">
+          <div class="anc-level-label">Cancellation Level</div>
+          <div class="anc-levels">
+            <button class="anc-lvl-btn" data-anc-level="ANC_MILD">Min</button>
+            <button class="anc-lvl-btn" data-anc-level="ANC_MODERATE">Moderate</button>
+            <button class="anc-lvl-btn" data-anc-level="ANC_MAX">Max</button>
+          </div>
+        </div>
+        <div class="anc-wind-row" id="anc-voice-row" hidden style="margin-top:0;padding-top:0;border-top:0">
+          <div class="row-info">
+            <div class="anc-wind-title">Enhance Voice</div>
+            <div class="anc-wind-sub" id="anc-voice-sub">Makes voices clearer</div>
+          </div>
+          <button id="sw-home-voice" class="switch" role="switch" aria-checked="false" aria-label="Enhance Voice"></button>
+        </div>
+        <div class="anc-wind-row" id="anc-wind-row">
+          <div class="row-info">
+            <div class="anc-wind-title">Wind Noise Reduction</div>
+            <div class="anc-wind-sub" id="anc-wind-sub">Softens wind around microphones</div>
+          </div>
+          <button id="sw-home-wind" class="switch" role="switch" aria-checked="false" aria-label="Wind Noise Reduction"></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scrollable 2-Column Tiles -->
+    <div class="tile-grid">
+      <button class="tile-card" data-open="eq">
+        <div class="tile-title">EQ mode</div>
+        <div class="tile-sub" id="tile-eq-sub">Original &rsaquo;</div>
+      </button>
+
+      <button class="tile-card" data-open="gestures">
+        <div class="tile-title">Gesture<br />Controls</div>
+        <div class="tile-sub" id="tile-gestures-sub">Configure &rsaquo;</div>
+      </button>
+
+      <button class="tile-card" data-open="find">
+        <div class="tile-title">Find<br />Earbuds</div>
+        <div class="tile-sub" id="tile-find-sub">Ring &rsaquo;</div>
+      </button>
+
+      <button class="tile-card" data-open="features">
+        <div class="tile-title">Spatial &amp;<br />Audio</div>
+        <div class="tile-sub" id="tile-features-sub">Switches &rsaquo;</div>
+      </button>
+
+      <button class="tile-card" data-open="dual">
+        <div class="tile-title">Dual<br />Device</div>
+        <div class="tile-sub" id="tile-dual-sub">Manage &rsaquo;</div>
+      </button>
+
+      <button class="tile-card" data-open="stats">
+        <div class="tile-title">Usage<br />Stats</div>
+        <div class="tile-sub" id="tile-stats-sub">History &rsaquo;</div>
+      </button>
+
+      <button class="tile-card tile-wide" data-open="lab">
+        <div class="tile-title">Settings</div>
+        <div class="tile-sub" id="tile-lab-sub">Preferences &rsaquo;</div>
+      </button>
+    </div>
+
+    <div class="credit-wrap">
+      <button id="credit-link" class="credit-link">developed by Ashish</button>
+    </div>
+    <div class="home-footer" id="home-footer">realme Buds T310 · Local Bluetooth control</div>
+  </section>
+
+  <!-- SUBPAGE: EQ MODE -->
+  <section id="page-eq" class="page">
+    <div class="sub-header">
+      <button class="back-btn" data-back aria-label="Back">
+        <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <h1 class="sub-title">EQ mode</h1>
+    </div>
+
+    <div class="sub-card">
+      <div class="sub-card-title">
+        <span>Built-in Presets</span>
+      </div>
+      <div class="preset-grid" id="eq-presets"></div>
+    </div>
+
+    <div class="sub-card">
+      <div class="sub-card-title">
+        <span>Custom EQ (max 3)</span>
+        <button class="btn sm" id="btn-new-eq">+ New</button>
+      </div>
+      <div id="custom-eq-list" class="row-desc">No custom profiles stored on earbuds.</div>
+      <div id="eq-editor" hidden style="margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.06)">
+        <input type="text" id="eq-name-input" placeholder="Profile name" maxlength="20" />
+        <div class="eq-bands" id="eq-bands"></div>
+        <div class="btn-group" style="margin-top:12px">
+          <button class="btn primary sm" id="btn-save-eq">Save &amp; Apply</button>
+          <button class="btn danger sm" id="btn-del-eq" hidden>Delete</button>
+          <button class="btn sm" id="btn-cancel-eq">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SUBPAGE: GESTURE CONTROLS -->
+  <section id="page-gestures" class="page">
+    <div class="sub-header">
+      <button class="back-btn" data-back aria-label="Back">
+        <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <h1 class="sub-title">Gesture Controls</h1>
+    </div>
+
+    <div class="sub-card">
+      <div class="sub-card-title">
+        <span>Touch Actions</span>
+        <span class="badge" id="gestures-cap-badge">Unverified</span>
+      </div>
+      <div id="gestures-body" class="row-desc">
+        Connect to probe whether your T310 exposes 0x0108/0x0401 gesture controls.
+      </div>
+    </div>
+
+    <div class="sub-card" id="anc-cycle-card">
+      <div class="sub-card-title">
+        <span>Switch Noise Control Modes</span>
+        <span class="badge" id="anc-cycle-badge">Hold</span>
+      </div>
+      <p class="row-desc" style="margin:0 0 12px">
+        Choose which modes Touch &amp; Hold cycles through (select at least 2).
+      </p>
+      <div id="anc-cycle-body"></div>
+    </div>
+  </section>
+
+  <!-- SUBPAGE: FIND EARBUDS -->
+  <section id="page-find" class="page">
+    <div class="sub-header">
+      <button class="back-btn" data-back aria-label="Back">
+        <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <h1 class="sub-title">Find Earbuds</h1>
+    </div>
+
+    <div class="sub-card">
+      <div class="sub-card-title">
+        <span>Audio Finder Tone</span>
+      </div>
+      <p class="row-desc" style="margin:0 0 14px">
+        Plays a loud pulsing chime over Bluetooth with true Left/Right stereo panning. Temporarily sets media volume to max and restores it when stopped. Remove earbuds from ears before ringing.
+      </p>
+      <div class="btn-group">
+        <button class="btn primary" id="btn-ring-both">Ring Both</button>
+        <button class="btn" id="btn-ring-left">Ring Left</button>
+        <button class="btn" id="btn-ring-right">Ring Right</button>
+        <button class="btn danger" id="btn-ring-stop" hidden>Stop Ringing</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SUBPAGE: SPATIAL & AUDIO FEATURES -->
+  <section id="page-features" class="page">
+    <div class="sub-header">
+      <button class="back-btn" data-back aria-label="Back">
+        <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <h1 class="sub-title">Spatial &amp; Audio</h1>
+    </div>
+
+    <div class="sub-card">
+      <div id="features-body" class="row-desc">
+        Connect to adjust Spatial Audio, Game Mode, and Volume Enhancer.
+      </div>
+    </div>
+  </section>
+
+  <!-- SUBPAGE: DUAL DEVICE -->
+  <section id="page-dual" class="page">
+    <div class="sub-header">
+      <button class="back-btn" data-back aria-label="Back">
+        <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <h1 class="sub-title">Dual Device</h1>
+    </div>
+
+    <div class="sub-card">
+      <div class="row">
+        <div class="row-info">
+          <div class="row-label">Dual-Device Connection</div>
+          <div class="row-desc" id="dual-toggle-desc">Stay connected to two devices at once</div>
+        </div>
+        <button id="sw-dual-enabled" class="switch" role="switch" aria-checked="false" aria-label="Dual-Device Connection"></button>
+      </div>
+    </div>
+
+    <div class="sub-card">
+      <div class="sub-card-title">
+        <span>Paired Devices</span>
+        <span class="badge" id="dual-cap-badge">Unverified</span>
+      </div>
+      <div id="dual-body" class="row-desc">
+        Connect to probe 0x0112 paired device list.
+      </div>
+    </div>
+  </section>
+
+  <!-- SUBPAGE: USAGE STATS -->
+  <section id="page-stats" class="page">
+    <div class="sub-header">
+      <button class="back-btn" data-back aria-label="Back">
+        <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <h1 class="sub-title">Usage Stats</h1>
+    </div>
+
+    <div class="sub-card">
+      <div class="sub-card-title">
+        <span>Summary</span>
+        <span class="badge">Local Only</span>
+      </div>
+      <div class="kv-grid">
+        <div class="kv"><div class="kv-k">Total Listening (Est.)</div><div class="kv-v" id="st-total">0m</div></div>
+        <div class="kv"><div class="kv-k">Sessions</div><div class="kv-v" id="st-sessions">0</div></div>
+        <div class="kv"><div class="kv-k">Drain Rate (Est.)</div><div class="kv-v" id="st-drain">—</div></div>
+        <div class="kv"><div class="kv-k">Charge Life (Est.)</div><div class="kv-v" id="st-life">—</div></div>
+      </div>
+      <div class="row-desc" style="margin-top:12px">Last connected: <strong id="st-last-conn">—</strong></div>
+      <div class="row-desc">Last disconnected: <strong id="st-last-disc">—</strong></div>
+    </div>
+
+    <div class="sub-card">
+      <div class="sub-card-title"><span>Last 7 Days (Minutes)</span></div>
+      <div class="chart-bars" id="st-chart"></div>
+    </div>
+
+    <div class="sub-card">
+      <div class="sub-card-title"><span>Battery History</span></div>
+      <div id="st-bat-history" class="mono-box">No samples recorded yet.</div>
+    </div>
+
+    <div class="sub-card">
+      <div class="sub-card-title">
+        <span>Recent Sessions</span>
+        <button class="btn danger sm" id="btn-clear-stats">Clear</button>
+      </div>
+      <div id="st-session-list" class="row-desc">No completed sessions yet.</div>
+    </div>
+  </section>
+
+  <!-- SUBPAGE: SETTINGS -->
+  <section id="page-lab" class="page">
+    <div class="sub-header">
+      <button class="back-btn" data-back aria-label="Back">
+        <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <h1 class="sub-title">Settings</h1>
+    </div>
+
+    <div class="sub-card">
+      <div class="sub-card-title"><span>Connection &amp; App</span></div>
+      <div class="row">
+        <div class="row-info">
+          <div class="row-label">Control Link</div>
+          <div class="row-desc" id="lab-link-desc">Disconnected</div>
+        </div>
+        <button class="btn sm" id="btn-lab-disconnect">Disconnect</button>
+      </div>
+      <div class="row">
+        <div class="row-info">
+          <div class="row-label">Auto-connect</div>
+          <div class="row-desc">Connect automatically when app opens.</div>
+        </div>
+        <button id="sw-auto" class="switch" role="switch"></button>
+      </div>
+      <div class="row">
+        <div class="row-info">
+          <div class="row-label">Background service</div>
+          <div class="row-desc">Keeps notification &amp; socket alive.</div>
+        </div>
+        <button id="sw-bg" class="switch" role="switch"></button>
+      </div>
+      <div class="row">
+        <div class="row-info">
+          <div class="row-label">Low battery alert</div>
+          <div class="row-desc">Notify at 20% and 10%.</div>
+        </div>
+        <button id="sw-low-alert" class="switch" role="switch"></button>
+      </div>
+      <div class="row">
+        <div class="row-info">
+          <div class="row-label">Widget &amp; Tile</div>
+          <div class="row-desc">Add home widget or QS tile.</div>
+        </div>
+        <div class="btn-group">
+          <button class="btn sm" id="btn-add-widget">+ Widget</button>
+          <button class="btn sm" id="btn-add-tile">+ Tile</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sub-card">
+      <div class="sub-card-title"><span>Paired Bluetooth Device</span></div>
+      <select id="sel-device"></select>
+    </div>
+
+    <div class="sub-card">
+      <div class="sub-card-title"><span>Colorway</span></div>
+      <select id="sel-color">
+        <option value="auto">Auto (Detect from earbuds)</option>
+        <option value="white">Agile White</option>
+        <option value="purple">Monet Purple (Lavender)</option>
+        <option value="black">Vibrant Black</option>
+      </select>
+      <div class="row-desc" style="margin-top:8px" id="color-detect-desc">Connect to read color ID from earbuds.</div>
+    </div>
+
+    <div class="sub-card">
+      <div class="row">
+        <div class="row-info">
+          <div class="row-label">Diagnostics</div>
+          <div class="row-desc">Show protocol probe, raw command tester, and packet log.</div>
+        </div>
+        <button id="sw-diag" class="switch" role="switch" aria-checked="false"></button>
+      </div>
+    </div>
+
+    <div id="diag-section" hidden>
+      <div class="sub-card">
+        <div class="sub-card-title"><span>Channel Info</span></div>
+        <div class="row-desc" id="active-uuid">Active UUID: —</div>
+      </div>
+
+      <div class="sub-card">
+        <div class="sub-card-title">
+          <span>Capability Matrix</span>
+          <button class="btn primary sm" id="btn-run-probe">Run Probe</button>
+        </div>
+        <div id="cap-matrix"></div>
+      </div>
+
+      <div class="sub-card">
+        <div class="sub-card-title"><span>Raw Command Tester</span></div>
+        <div style="display:grid;grid-template-columns:100px 1fr;gap:8px;margin-bottom:10px">
+          <input type="text" id="raw-cmd" placeholder="0x010C" value="0x010C" />
+          <input type="text" id="raw-payload" placeholder="01 01 (hex)" value="01 01" />
+        </div>
+        <div class="row">
+          <button class="btn sm primary" id="btn-send-raw">Send</button>
+          <span class="row-desc" id="raw-result">Ready</span>
+        </div>
+      </div>
+
+      <div class="sub-card">
+        <div class="sub-card-title">
+          <span>TX / RX Trace</span>
+          <div class="btn-group">
+            <button class="btn sm" id="btn-copy-trace">Copy</button>
+            <button class="btn sm" id="btn-clear-trace">Clear</button>
+          </div>
+        </div>
+        <div id="trace-box" class="mono-box">No packets yet.</div>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast" class="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>

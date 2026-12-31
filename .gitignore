@@ -1,0 +1,17 @@
+# Signing & local machine files (never commit!)
+*.keystore
+*.jks
+local.properties
+
+# Build outputs & temp dirs
+.build-apk/
+build/
+app/build/
+.gradle/
+*.idsig
+*.apk
+
+# OS / editor noise
+.DS_Store
+.idea/
+*.iml

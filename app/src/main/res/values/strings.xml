@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Realme T310 X</string>
+    <string name="channel_status">Realme T310 X connection status</string>
+    <string name="channel_alerts">Realme T310 X battery alerts</string>
+    <string name="status_connected">Connected</string>
+    <string name="status_disconnected">Disconnected</string>
+    <string name="tile_label">Realme T310 X</string>
+    <string name="mode_anc">ANC</string>
+    <string name="mode_transparency">Transparency</string>
+    <string name="mode_normal">Normal</string>
+    <string name="mode_mild">ANC Mild</string>
+    <string name="mode_moderate">ANC Moderate</string>
+    <string name="mode_smart">ANC Smart</string>
+    <string name="widget_small_description">Realme T310 X earbuds battery (2×2)</string>
+    <string name="widget_label_small">Realme T310 X (2×2)</string>
+</resources>
