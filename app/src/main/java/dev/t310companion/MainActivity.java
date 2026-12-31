@@ -41,6 +41,7 @@ import org.json.JSONObject;
  */
 public class MainActivity extends Activity implements T310App.Watcher {
     private static final String HOST = "appassets.androidplatform.net";
+    private static final String ALLOWED_EXTERNAL_URL = "https://github.com/ashishsnair";
     private static final int REQ_PERMISSIONS = 1;
     private static final Map<String, String> MIME = new HashMap<>();
 
@@ -224,9 +225,16 @@ public class MainActivity extends Activity implements T310App.Watcher {
                 return new WebResourceResponse("text/plain", "utf-8", null);
             }
             String clean = path.startsWith("/") ? path.substring(1) : path;
-            String ext = clean.contains(".") ? clean.substring(clean.lastIndexOf('.') + 1) : "";
+            if (clean.isEmpty() || clean.contains("..") || clean.contains("\\")
+                    || clean.indexOf('\0') >= 0 || clean.startsWith("/") || clean.contains("//")) {
+                return new WebResourceResponse("text/plain", "utf-8", null);
+            }
+            int dot = clean.lastIndexOf('.');
+            String ext = dot >= 0 ? clean.substring(dot + 1) : "";
             String mime = MIME.get(ext);
-            if (mime == null) mime = "application/octet-stream";
+            if (mime == null) {
+                return new WebResourceResponse("text/plain", "utf-8", null);
+            }
             boolean isText = mime.startsWith("text/") || mime.contains("javascript") || mime.contains("xml");
             try {
                 return new WebResourceResponse(
@@ -386,11 +394,11 @@ public class MainActivity extends Activity implements T310App.Watcher {
                 break;
             case "open_url": {
                 String url = args.optString(0, "");
-                if (url.startsWith("https://")) {
-                    safeStart(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                if (ALLOWED_EXTERNAL_URL.equals(url)) {
+                    safeStart(new Intent(Intent.ACTION_VIEW, Uri.parse(ALLOWED_EXTERNAL_URL)));
                     done.done(true, "");
                 } else {
-                    done.done(false, "Invalid link.");
+                    done.done(false, "Blocked external link.");
                 }
                 break;
             }

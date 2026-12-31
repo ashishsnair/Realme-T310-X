@@ -1,5 +1,6 @@
 package dev.t310companion;
 
+import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothProfile;
 import android.content.BroadcastReceiver;
@@ -16,6 +17,7 @@ public class BluetoothReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         if (intent == null) return;
         String action = intent.getAction();
+        if (action == null) return;
         BluetoothDevice device = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
         if (ACTION_A2DP.equals(action)) {
             int state = intent.getIntExtra(BluetoothProfile.EXTRA_STATE, -1);
@@ -26,6 +28,11 @@ public class BluetoothReceiver extends BroadcastReceiver {
             }
             return;
         }
-        T310App.of(context).onBluetoothEvent(action, device);
+        if (BluetoothDevice.ACTION_ACL_CONNECTED.equals(action)
+                || BluetoothDevice.ACTION_ACL_DISCONNECTED.equals(action)
+                || BluetoothDevice.ACTION_BOND_STATE_CHANGED.equals(action)
+                || BluetoothAdapter.ACTION_STATE_CHANGED.equals(action)) {
+            T310App.of(context).onBluetoothEvent(action, device);
+        }
     }
 }

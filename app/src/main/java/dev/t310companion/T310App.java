@@ -145,7 +145,11 @@ public class T310App extends Application implements Link.Listener {
 
         IntentFilter filter = new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED);
         filter.addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED);
-        registerReceiver(new BluetoothReceiver(), filter);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(new BluetoothReceiver(), filter, Context.RECEIVER_EXPORTED);
+        } else {
+            registerReceiver(new BluetoothReceiver(), filter);
+        }
 
         main.postDelayed(livePoller, POLL_LIVE_OPEN_MS);
         // If a widget is already placed on the home screen when Android restarts our process, wake up.

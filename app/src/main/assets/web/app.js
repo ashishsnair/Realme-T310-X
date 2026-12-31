@@ -454,7 +454,13 @@
     }
 
     // Tile subtitles
-    $("tile-eq-sub").innerHTML = `<span>${state.currentEqId != null ? eqName(state.currentEqId) : "Original"}</span><span>&rsaquo;</span>`;
+    const eqSub = $("tile-eq-sub");
+    eqSub.textContent = "";
+    const eqSubText = document.createElement("span");
+    eqSubText.textContent = state.currentEqId != null ? eqName(state.currentEqId) : "Original";
+    const eqSubArrow = document.createElement("span");
+    eqSubArrow.textContent = "\u203A";
+    eqSub.append(eqSubText, eqSubArrow);
     const gCount = Object.keys(state.gestures || {}).length;
     $("tile-gestures-sub").innerHTML = `<span>${gCount > 0 ? `${gCount} mapped` : state.capabilities.gestures === "unsupported" ? "Unavailable" : "Configure"}</span><span>&rsaquo;</span>`;
     $("tile-find-sub").innerHTML = `<span>${state.ringing ? "Ringing" : "Ring"}</span><span>&rsaquo;</span>`;
@@ -494,7 +500,23 @@
       state.customEqs.forEach((c) => {
         const row = document.createElement("div");
         row.className = "row";
-        row.innerHTML = `<div class="row-info"><div class="row-label">${c.name}${c.selected ? ' <span class="badge ok">Active</span>' : ""}</div><div class="row-desc">${c.gains.map((g) => (g > 0 ? "+" : "") + g).join(" / ")} dB</div></div>`;
+        const info = document.createElement("div");
+        info.className = "row-info";
+        const lbl = document.createElement("div");
+        lbl.className = "row-label";
+        lbl.textContent = c.name;
+        if (c.selected) {
+          lbl.appendChild(document.createTextNode(" "));
+          const badge = document.createElement("span");
+          badge.className = "badge ok";
+          badge.textContent = "Active";
+          lbl.appendChild(badge);
+        }
+        const desc = document.createElement("div");
+        desc.className = "row-desc";
+        desc.textContent = `${c.gains.map((g) => (g > 0 ? "+" : "") + g).join(" / ")} dB`;
+        info.append(lbl, desc);
+        row.appendChild(info);
         const grp = document.createElement("div");
         grp.className = "btn-group";
         const useBtn = document.createElement("button");
@@ -728,7 +750,23 @@
       state.peerDevices.forEach((d) => {
         const row = document.createElement("div");
         row.className = "row";
-        row.innerHTML = `<div class="row-info"><div class="row-label">${d.name}${d.isThisDevice ? ' <span class="badge ok">This Phone</span>' : ""}</div><div class="row-desc">${d.address} · ${d.connected ? "Connected" : "Paired"}</div></div>`;
+        const info = document.createElement("div");
+        info.className = "row-info";
+        const lbl = document.createElement("div");
+        lbl.className = "row-label";
+        lbl.textContent = d.name;
+        if (d.isThisDevice) {
+          lbl.appendChild(document.createTextNode(" "));
+          const badge = document.createElement("span");
+          badge.className = "badge ok";
+          badge.textContent = "This Phone";
+          lbl.appendChild(badge);
+        }
+        const desc = document.createElement("div");
+        desc.className = "row-desc";
+        desc.textContent = `${d.address} · ${d.connected ? "Connected" : "Paired"}`;
+        info.append(lbl, desc);
+        row.appendChild(info);
         const btn = document.createElement("button");
         btn.className = "btn sm";
         btn.textContent = d.connected ? "Disconnect" : "Connect";

@@ -416,11 +416,25 @@ final class Protocol {
     // --- Streaming Frame Parser ---
 
     static final class FrameParser {
+        private static final int MAX_FRAME_LEN = 65_536;
+        private static final int MAX_BUFFER_LEN = 131_072;
         private byte[] buf = new byte[0];
 
         List<Packet> push(byte[] incoming, int count) {
-            byte[] data = Arrays.copyOf(buf, buf.length + count);
-            System.arraycopy(incoming, 0, data, buf.length, count);
+            int combined = buf.length + count;
+            byte[] data;
+            if (combined > MAX_BUFFER_LEN) {
+                int drop = combined - MAX_BUFFER_LEN;
+                if (drop >= buf.length) {
+                    data = Arrays.copyOf(incoming, count);
+                } else {
+                    data = Arrays.copyOfRange(buf, drop, buf.length + count);
+                    System.arraycopy(incoming, 0, data, buf.length - drop, count);
+                }
+            } else {
+                data = Arrays.copyOf(buf, combined);
+                System.arraycopy(incoming, 0, data, buf.length, count);
+            }
             List<Packet> out = new ArrayList<>();
             int start = 0;
 
@@ -444,6 +458,10 @@ final class Protocol {
                 }
                 if (!complete) {
                     if (shift < 28) break; // need more bytes
+                    start++;
+                    continue;
+                }
+                if (len < 0 || len > MAX_FRAME_LEN) {
                     start++;
                     continue;
                 }

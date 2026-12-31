@@ -108,6 +108,16 @@ public class ProtocolTest {
         byte[] gPayload = Arrays.copyOfRange(gestureFrame, 9, gestureFrame.length);
         bytesEq(Protocol.bytes(0x01, 0x01, 0x01, 0x04, 0x00), gPayload, "setGesture left hold none");
 
+        // 10. Oversized frame length (> 64 KB) is skipped cleanly so following valid frame still decodes
+        byte[] junk = Protocol.bytes(0xAA, 0x80, 0x80, 0x80, 0x01); // varint 2,097,152 (> 65536)
+        byte[] valid = Protocol.buildFrameWithSeq(Protocol.CMD_BATTERY, 7, new byte[0]);
+        byte[] combined = new byte[junk.length + valid.length];
+        System.arraycopy(junk, 0, combined, 0, junk.length);
+        System.arraycopy(valid, 0, combined, junk.length, valid.length);
+        List<Protocol.Packet> recovered = new Protocol.FrameParser().push(combined, combined.length);
+        eq(1, recovered.size(), "recovers valid frame after oversized varint");
+        eq(Protocol.CMD_BATTERY, recovered.get(0).cmd, "recovered command matches");
+
         System.out.println("ALL " + passed + " T310 PROTOCOL ASSERTIONS PASSED");
     }
 }
