@@ -94,8 +94,8 @@ Control your **realme Buds T310** on Android, without the realme Link app.
   - Paired devices list with connect / disconnect actions
 
 - **Find Earbuds**
-  - Stereo Bluetooth A2DP pulsing locator chime with **Ring Both**, **Ring Left**, **Ring Right**, and **Stop Ringing**
-  - Gentle 2-second fade-in, temporary max media volume with automatic restore on stop/disconnect/30 s timeout
+  - Two stereo Bluetooth A2DP modes: **Standard Chime** (pulsing locator tone with 2 s fade-in) and **High Pitch (Max)** (boosted, compressed `20 KB` looping locator tone with `+3 dB` `LoudnessEnhancer`)
+  - **Ring Both**, **Ring Left**, **Ring Right**, and **Stop Ringing** with temporary max media volume and automatic restore on stop/disconnect/30 s timeout
   - Temporarily disables Spatial Audio while isolating L/R so DSP doesn't bleed across ears
   - Refuses to play if Bluetooth audio isn't connected (won't blast phone speakers)
 

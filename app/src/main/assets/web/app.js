@@ -257,7 +257,12 @@
     }
   });
 
-  // Find earbuds (stereo A2DP finder tone)
+  // Find earbuds (stereo A2DP finder tone: chime or boosted high-pitch loop)
+  document.querySelectorAll("[data-finder-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      call("set_finder_mode", btn.dataset.finderMode);
+    });
+  });
   $("btn-ring-both").addEventListener("click", () => act("ring", true, "both"));
   $("btn-ring-left").addEventListener("click", () => act("ring", true, "left"));
   $("btn-ring-right").addEventListener("click", () => act("ring", true, "right"));
@@ -976,6 +981,15 @@
     }
 
     // Find subpage
+    const fMode = state.finderMode === "high_pitch" ? "high_pitch" : "chime";
+    document.querySelectorAll("[data-finder-mode]").forEach((btn) => {
+      const active = btn.dataset.finderMode === fMode;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    $("find-mode-desc").textContent = fMode === "high_pitch"
+      ? "Loops the boosted high-pitch locator tone (+18 dB normalized + volume boost) at max media volume with Left/Right panning. Do NOT wear earbuds while playing!"
+      : "Plays a loud pulsing chime over Bluetooth with true Left/Right stereo panning. Temporarily sets media volume to max and restores it when stopped. Remove earbuds from ears before ringing.";
     $("btn-ring-stop").hidden = !state.ringing;
     ["btn-ring-both", "btn-ring-left", "btn-ring-right"].forEach((id) => {
       $(id).disabled = false;

@@ -341,7 +341,11 @@
       <div class="sub-card-title">
         <span>Audio Finder Tone</span>
       </div>
-      <p class="row-desc" style="margin:0 0 14px">
+      <div class="eq-tabs" role="tablist" style="margin-bottom:12px">
+        <button class="eq-tab active" data-finder-mode="chime" role="tab" aria-selected="true">Standard Chime</button>
+        <button class="eq-tab" data-finder-mode="high_pitch" role="tab" aria-selected="false">High Pitch (Max)</button>
+      </div>
+      <p class="row-desc" id="find-mode-desc" style="margin:0 0 14px">
         Plays a loud pulsing chime over Bluetooth with true Left/Right stereo panning. Temporarily sets media volume to max and restores it when stopped. Remove earbuds from ears before ringing.
       </p>
       <div class="btn-group">

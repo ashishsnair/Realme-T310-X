@@ -214,12 +214,12 @@ body::-webkit-scrollbar {
 }
 
 .bud-left-img {
-  left: calc(50% - 108px);
+  left: calc(50% - 100px);
   top: 52px;
 }
 
 .bud-right-img {
-  right: calc(50% - 96px);
+  right: calc(50% - 104px);
   top: 10px;
 }
 

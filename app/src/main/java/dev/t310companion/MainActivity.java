@@ -340,6 +340,10 @@ public class MainActivity extends Activity implements T310App.Watcher {
             case "ring":
                 app.ring(args.getBoolean(0), args.optString(1, "both"), done);
                 break;
+            case "set_finder_mode":
+                app.setFinderMode(args.optString(0, FinderTone.MODE_CHIME));
+                done.done(true, "");
+                break;
             case "run_probe":
                 app.runManualProbe(done);
                 break;

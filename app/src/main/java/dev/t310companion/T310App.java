@@ -1058,8 +1058,9 @@ public class T310App extends Application implements Link.Listener {
             });
         }
 
-        // Start stereo A2DP locator chime (works reliably on T310 with true L/R/Both panning!)
-        String err = finderTone.start(side, new FinderTone.Callback() {
+        // Start stereo A2DP locator tone (chime or boosted looped high-pitch clip)
+        String activeMode = finderMode();
+        String err = finderTone.start(side, activeMode, new FinderTone.Callback() {
             @Override
             public void onStopped() {
                 ringing = false;
@@ -1192,6 +1193,19 @@ public class T310App extends Application implements Link.Listener {
     void copyText(String label, String text) {
         ClipboardManager cm = getSystemService(ClipboardManager.class);
         if (cm != null) cm.setPrimaryClip(ClipData.newPlainText(label, text));
+    }
+
+    String finderMode() {
+        String m = prefs.getString("finder_mode", FinderTone.MODE_CHIME);
+        return FinderTone.MODE_HIGH_PITCH.equals(m) ? FinderTone.MODE_HIGH_PITCH : FinderTone.MODE_CHIME;
+    }
+
+    void setFinderMode(String mode) {
+        String clean = FinderTone.MODE_HIGH_PITCH.equals(mode)
+                ? FinderTone.MODE_HIGH_PITCH
+                : FinderTone.MODE_CHIME;
+        prefs.edit().putString("finder_mode", clean).apply();
+        notifyChanged();
     }
 
     void clearCrashReport() {
@@ -1370,6 +1384,7 @@ public class T310App extends Application implements Link.Listener {
             s.put("canEq", orNull(canEqAbility));
             s.put("ringing", ringing);
             s.put("ringingSide", ringingSide);
+            s.put("finderMode", finderMode());
 
             // Dual devices
             JSONArray peersArr = new JSONArray();
