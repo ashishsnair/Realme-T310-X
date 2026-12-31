@@ -67,7 +67,7 @@ public class StatusService extends Service implements T310App.Watcher {
         }
         if (intent != null && ACTION_SET_NOISE.equals(intent.getAction())) {
             String mode = intent.getStringExtra(EXTRA_MODE);
-            if (mode != null) app.setNoise(mode, null);
+            if (mode != null) app.setNoiseSoon(mode);
         }
         lastSignature = "";
         onChanged();
@@ -132,12 +132,16 @@ public class StatusService extends Service implements T310App.Watcher {
         return b.build();
     }
 
-    private Notification.Action noiseAction(int code, String mode, int labelRes) {
-        Intent intent = new Intent(this, StatusService.class)
+    static PendingIntent setNoisePendingIntent(Context ctx, int code, String mode) {
+        Intent intent = new Intent(ctx, StatusService.class)
                 .setAction(ACTION_SET_NOISE)
                 .putExtra(EXTRA_MODE, mode);
-        PendingIntent pi = PendingIntent.getForegroundService(this, code, intent,
+        return PendingIntent.getForegroundService(ctx, code, intent,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    private Notification.Action noiseAction(int code, String mode, int labelRes) {
+        PendingIntent pi = setNoisePendingIntent(this, code, mode);
         Icon icon = Icon.createWithResource(this, R.drawable.ic_mark);
         return new Notification.Action.Builder(icon, getString(labelRes), pi).build();
     }

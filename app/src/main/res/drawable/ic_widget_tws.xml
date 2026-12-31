@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="21dp"
+    android:height="15dp"
+    android:viewportWidth="21"
+    android:viewportHeight="15">
+    <!-- Left earbud silhouette (from Group 29.svg) -->
+    <path
+        android:fillColor="@color/widget_text_ink"
+        android:pathData="M0,6.8a2.8,2.8 0,1 0,5.6 0a2.8,2.8 0,1 0,-5.6 0z" />
+    <group
+        android:pivotX="5.531"
+        android:pivotY="5.337"
+        android:rotation="-36.74">
+        <path
+            android:fillColor="@color/widget_text_ink"
+            android:pathData="M1.347,5.337a4.185,3.537 0,1 0,8.369 0a4.185,3.537 0,1 0,-8.369 0z" />
+    </group>
+    <path
+        android:fillColor="@color/widget_text_ink"
+        android:pathData="M6.8,3.2h0a1.6,1.6 0,0 1,1.6 1.6v8.6a1.6,1.6 0,0 1,-1.6 1.6h0a1.6,1.6 0,0 1,-1.6 -1.6v-8.6a1.6,1.6 0,0 1,1.6 -1.6z" />
+
+    <!-- Right earbud silhouette (mirrored) -->
+    <path
+        android:fillColor="@color/widget_text_ink"
+        android:pathData="M15.4,6.8a2.8,2.8 0,1 0,5.6 0a2.8,2.8 0,1 0,-5.6 0z" />
+    <group
+        android:pivotX="15.469"
+        android:pivotY="5.337"
+        android:rotation="36.74">
+        <path
+            android:fillColor="@color/widget_text_ink"
+            android:pathData="M11.284,5.337a4.185,3.537 0,1 0,8.369 0a4.185,3.537 0,1 0,-8.369 0z" />
+    </group>
+    <path
+        android:fillColor="@color/widget_text_ink"
+        android:pathData="M14.2,3.2h0a1.6,1.6 0,0 1,1.6 1.6v8.6a1.6,1.6 0,0 1,-1.6 1.6h0a1.6,1.6 0,0 1,-1.6 -1.6v-8.6a1.6,1.6 0,0 1,1.6 -1.6z" />
+</vector>

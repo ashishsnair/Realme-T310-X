@@ -1,0 +1,298 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_wide_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_small_bg"
+    android:baselineAligned="false"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="14dp"
+    android:paddingTop="12dp"
+    android:paddingEnd="14dp"
+    android:paddingBottom="12dp">
+
+    <!-- Left column: Case + Buds + L/R battery -->
+    <LinearLayout
+        android:id="@+id/ww_buds_area"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1.08"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <!-- Case row -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:text="Case"
+                android:textColor="@color/widget_text_ink"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+
+            <ImageView
+                android:id="@+id/ww_bat_icon_c"
+                android:layout_width="18dp"
+                android:layout_height="9dp"
+                android:layout_marginStart="6dp"
+                android:contentDescription="Case battery"
+                android:src="@drawable/widget_bat_empty" />
+
+            <TextView
+                android:id="@+id/ww_bat_val_c"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:fontFamily="sans-serif-medium"
+                android:text="—"
+                android:textColor="@color/widget_text_ink"
+                android:textSize="11.5sp" />
+        </LinearLayout>
+
+        <!-- Color-matched L / R earbuds -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="0dp"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="2dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/ww_bud_left"
+                android:layout_width="50dp"
+                android:layout_height="72dp"
+                android:layout_marginEnd="6dp"
+                android:adjustViewBounds="true"
+                android:contentDescription="Left earbud"
+                android:scaleType="fitCenter"
+                android:src="@drawable/widget_bud_l_white" />
+
+            <ImageView
+                android:id="@+id/ww_bud_right"
+                android:layout_width="50dp"
+                android:layout_height="72dp"
+                android:layout_marginStart="6dp"
+                android:adjustViewBounds="true"
+                android:contentDescription="Right earbud"
+                android:scaleType="fitCenter"
+                android:src="@drawable/widget_bud_r_white" />
+        </LinearLayout>
+
+        <!-- L / R badges + percentages -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="17dp"
+                    android:layout_height="17dp"
+                    android:background="@drawable/widget_lr_circle"
+                    android:gravity="center"
+                    android:text="L"
+                    android:textColor="@color/widget_lr_ink"
+                    android:textSize="9.5sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:id="@+id/ww_bat_icon_l"
+                        android:layout_width="16dp"
+                        android:layout_height="8dp"
+                        android:contentDescription="Left battery"
+                        android:src="@drawable/widget_bat_empty" />
+
+                    <TextView
+                        android:id="@+id/ww_bat_val_l"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="3dp"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="—"
+                        android:textColor="@color/widget_text_ink"
+                        android:textSize="10.5sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="17dp"
+                    android:layout_height="17dp"
+                    android:background="@drawable/widget_lr_circle"
+                    android:gravity="center"
+                    android:text="R"
+                    android:textColor="@color/widget_lr_ink"
+                    android:textSize="9.5sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/ww_bat_val_r"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="3dp"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="—"
+                        android:textColor="@color/widget_text_ink"
+                        android:textSize="10.5sp" />
+
+                    <ImageView
+                        android:id="@+id/ww_bat_icon_r"
+                        android:layout_width="16dp"
+                        android:layout_height="8dp"
+                        android:contentDescription="Right battery"
+                        android:src="@drawable/widget_bat_empty" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Right column: 3 stacked noise-control pills -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="12dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:id="@+id/ww_btn_anc"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginBottom="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_btn_idle_bg"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="10dp">
+
+            <ImageView
+                android:id="@+id/ww_ico_anc"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:contentDescription="Noise Cancel"
+                android:src="@drawable/ic_w_anc" />
+
+            <TextView
+                android:id="@+id/ww_txt_anc"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="monospace"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="Noise Cancel"
+                android:textColor="@color/widget_btn_idle_ink"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/ww_btn_off"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginBottom="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_btn_active_bg"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="10dp">
+
+            <ImageView
+                android:id="@+id/ww_ico_off"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:contentDescription="Normal Mode"
+                android:src="@drawable/ic_w_normal" />
+
+            <TextView
+                android:id="@+id/ww_txt_off"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="monospace"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="Normal Mode"
+                android:textColor="@color/widget_btn_active_ink"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/ww_btn_trans"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_btn_idle_bg"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="10dp">
+
+            <ImageView
+                android:id="@+id/ww_ico_trans"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:contentDescription="Transparency"
+                android:src="@drawable/ic_w_trans" />
+
+            <TextView
+                android:id="@+id/ww_txt_trans"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="monospace"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="Transparency"
+                android:textColor="@color/widget_btn_idle_ink"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

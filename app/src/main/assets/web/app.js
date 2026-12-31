@@ -268,6 +268,18 @@
   $("btn-ring-right").addEventListener("click", () => act("ring", true, "right"));
   $("btn-ring-stop").addEventListener("click", () => act("ring", false, "both"));
 
+  // Disable all configurable gestures (saves previous actions for one-tap restore; reset hold stays intact)
+  $("sw-disable-all-gestures").addEventListener("click", () => {
+    if (!state || !state.connected || state.gesturesBusy) return;
+    const rawG = state.gestures || {};
+    const keys = [
+      "left:double", "left:triple", "left:hold",
+      "right:double", "right:triple", "right:hold",
+    ].filter((k) => k in rawG);
+    const allOff = keys.length > 0 && keys.every((k) => rawG[k] === 0);
+    act("set_all_gestures_disabled", !allOff);
+  });
+
   // Dual-device connection toggle
   $("sw-dual-enabled").addEventListener("click", () => {
     if (!state || !state.connected) return;
@@ -873,6 +885,23 @@
     const gBody = $("gestures-body");
     const rawGestures = state.gestures || {};
     const visibleKeys = GESTURE_ORDER.filter((k) => k in rawGestures);
+    const allGesturesDisabled = state.connected && visibleKeys.length > 0
+      && visibleKeys.every((k) => rawGestures[k] === 0);
+    const disSw = $("sw-disable-all-gestures");
+    const disDesc = $("disable-all-gestures-desc");
+    setSwitch(disSw, allGesturesDisabled);
+    disSw.disabled = !state.connected || visibleKeys.length === 0 || !!state.gesturesBusy;
+    if (!state.connected) {
+      disDesc.textContent = "Connect to disable or restore touch gestures (hold both buds to reset always stays active).";
+    } else if (state.gesturesBusy) {
+      disDesc.textContent = allGesturesDisabled ? "Restoring previous gestures..." : "Disabling all touch gestures...";
+    } else if (allGesturesDisabled) {
+      disDesc.textContent = state.hasSavedGestures
+        ? "All touch gestures disabled. Toggle off to restore your previous actions (hold both buds to reset stays active)."
+        : "All touch gestures are currently set to None (hold both buds to reset stays active).";
+    } else {
+      disDesc.textContent = "Turns off Double Tap, Triple Tap & Touch and Hold on both buds. Holding both buds to factory reset stays active.";
+    }
     const gSig = JSON.stringify(rawGestures) + "|" + state.connected;
     const gFocused = gBody.contains(document.activeElement);
     if (!gFocused && gBody.dataset.sig !== gSig) {

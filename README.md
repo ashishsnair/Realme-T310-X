@@ -78,6 +78,7 @@ Control your **realme Buds T310** on Android, without the realme Link app.
   - **Earbuds 6-band firmware EQ:** Built-in presets (*Nature Balance*, *Bass Boost*, *Clear Vocals*, *Clear Bass*) with descriptions, **6 one-tap T310 community presets**, and up to **3 custom profiles** (`50, 250, 1k, 4k, 8k, 16k Hz`, `±6 dB`) stored directly on the earbuds
 
 - **Touch Gesture Customization (`0x0108` / `0x0401`)**
+  - **Disable All Gestures** master toggle with automatic backup & one-tap restore (leaves hardwired hold-both-buds factory reset active)
   - Cleanly grouped into **Left** and **Right** sections with exact T310-supported actions:
     - **Double Tap:** Play/Pause, Next Track, Voice Assistant, None
     - **Triple Tap:** Previous Track, Next Track, Game Mode, Voice Assistant, None
@@ -103,8 +104,11 @@ Control your **realme Buds T310** on Android, without the realme Link app.
   - Daily listening time (last 7-day chart), session count, last connected/disconnected timestamps, battery history, and estimated drain rate
   - Hard-capped in `SharedPreferences` (`180` days, `120` sessions, `240` battery samples → **~30–40 KB max forever**)
 
-- **Home-Screen Widget, Quick Settings Tile & Adaptive Icon**
-  - **`Realme T310 X (2×2)`** widget: color-matched earbuds, live L/R battery bars, automatic **Light mode (`#E5E5EA`) / Dark mode (`#19191B`)** switching, no border
+- **Home-Screen Widgets, Quick Settings Tile & Adaptive Icon**
+  - Three Light/Dark-adaptive widgets — all using **`Realme T310`** as the OS-managed widget label:
+    - **`2×2`:** Color-matched earbuds with live L/R battery bars
+    - **`4×2`:** Case & L/R batteries, color-matched earbuds, and interactive **Noise Cancel / Normal Mode / Transparency** pills
+    - **`2×1`:** Minimal pill capsule with circular L/R battery progress rings, live monospace `%`, and custom TWS silhouette icon
   - **Quick Settings tile** cycling ANC → Transparency → Normal
   - **Adaptive + Material You / Monet monochrome icon** (with transparent separator cutouts + full `mdpi`–`xxxhdpi` legacy/round mipmaps)
   - Optional collapsed **Diagnostics** panel under **Settings** (Capability Matrix, Raw Command Tester, TX/RX Hex Trace)

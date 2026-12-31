@@ -12,6 +12,9 @@
     <string name="mode_mild">ANC Mild</string>
     <string name="mode_moderate">ANC Moderate</string>
     <string name="mode_smart">ANC Smart</string>
-    <string name="widget_small_description">Realme T310 X earbuds battery (2×2)</string>
-    <string name="widget_label_small">Realme T310 X (2×2)</string>
+    <!-- OS-managed widget label (NOT baked into widget layouts) -->
+    <string name="widget_label">Realme T310</string>
+    <string name="widget_small_description">Battery (2×2)</string>
+    <string name="widget_wide_description">Battery &amp; noise control (4×2)</string>
+    <string name="widget_pill_description">Battery rings (2×1)</string>
 </resources>

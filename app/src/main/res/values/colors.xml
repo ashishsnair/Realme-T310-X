@@ -3,9 +3,19 @@
     <color name="bg_dark">#000000</color>
     <color name="bg_light">#F5F7FA</color>
     <color name="accent">#000000</color>
-    <!-- 2x2 Widget: Light mode -->
+    <!-- Widgets: Light mode -->
     <color name="widget_card_bg">#E5E5EA</color>
     <color name="widget_text_ink">#111113</color>
     <color name="widget_lr_bg">#FFFFFF</color>
     <color name="widget_lr_ink">#000000</color>
+    <color name="widget_btn_idle_bg">#D1D1D6</color>
+    <color name="widget_btn_idle_ink">#111113</color>
+    <color name="widget_btn_active_bg">#111113</color>
+    <color name="widget_btn_active_ink">#FFFFFF</color>
+    <!-- 2x1 Pill Ring Widget: Light mode -->
+    <color name="widget_pill_bg">#DFDFE2</color>
+    <color name="widget_ring_track">#C0C0C6</color>
+    <color name="widget_ring_fill">#111113</color>
+    <color name="widget_ring_center_bg">#000000</color>
+    <color name="widget_ring_center_ink">#FFFFFF</color>
 </resources>

@@ -331,6 +331,9 @@ public class MainActivity extends Activity implements T310App.Watcher {
             case "set_gesture":
                 app.setGesture(args.getString(0), args.getString(1), args.getInt(2), done);
                 break;
+            case "set_all_gestures_disabled":
+                app.setAllGesturesDisabled(args.getBoolean(0), done);
+                break;
             case "set_feature":
                 app.setFeatureSwitch(args.getString(0), args.getBoolean(1), done);
                 break;

@@ -97,6 +97,7 @@ public class T310App extends Application implements Link.Listener {
     private final Map<String, String> capabilities = new LinkedHashMap<>();
     private final List<String> probeSummary = new ArrayList<>();
     private boolean probing;
+    private boolean gesturesBusy;
     private volatile boolean pollInFlight;
     private int pollTick;
 
@@ -160,9 +161,23 @@ public class T310App extends Application implements Link.Listener {
 
         main.postDelayed(livePoller, POLL_LIVE_OPEN_MS);
         // If a widget is already placed on the home screen when Android restarts our process, wake up.
-        if (BudsWidgetSmall.hasAnyWidget(this) && missingPrerequisite() == null) {
+        if (hasAnyWidget() && missingPrerequisite() == null) {
             link.wake();
         }
+    }
+
+    boolean hasAnyWidget() {
+        return BudsWidgetSmall.hasAnyWidget(this)
+                || BudsWidgetWide.hasAnyWidget(this)
+                || BudsWidgetPill.hasAnyWidget(this);
+    }
+
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        BudsWidgetSmall.draw(this);
+        BudsWidgetWide.draw(this);
+        BudsWidgetPill.draw(this);
     }
 
     private void resetCapabilities() {
@@ -198,6 +213,8 @@ public class T310App extends Application implements Link.Listener {
     private void notifyChanged() {
         for (Watcher w : new ArrayList<>(watchers)) w.onChanged();
         BudsWidgetSmall.refresh(this);
+        BudsWidgetWide.refresh(this);
+        BudsWidgetPill.refresh(this);
     }
 
     void setUiOpen(boolean open) {
@@ -212,7 +229,7 @@ public class T310App extends Application implements Link.Listener {
             lastListenTick = SystemClock.elapsedRealtime();
             main.postDelayed(listenTicker, LISTEN_TICK_MS);
         } else {
-            if (!optBackgroundService() && !BudsWidgetSmall.hasAnyWidget(this)) {
+            if (!optBackgroundService() && !hasAnyWidget()) {
                 link.manualDisconnect(null);
             }
         }
@@ -324,7 +341,7 @@ public class T310App extends Application implements Link.Listener {
 
     @Override
     public boolean mayConnect() {
-        return (uiOpen || optBackgroundService() || optAutoConnect() || BudsWidgetSmall.hasAnyWidget(this))
+        return (uiOpen || optBackgroundService() || optAutoConnect() || hasAnyWidget())
                 && missingPrerequisite() == null;
     }
 
@@ -335,7 +352,7 @@ public class T310App extends Application implements Link.Listener {
 
     void connectIfAllowed() {
         if (!connected && missingPrerequisite() == null
-                && (uiOpen || optBackgroundService() || BudsWidgetSmall.hasAnyWidget(this))) {
+                && (uiOpen || optBackgroundService() || hasAnyWidget())) {
             link.wake();
         }
     }
@@ -390,10 +407,10 @@ public class T310App extends Application implements Link.Listener {
             BluetoothDevice target = link.findTargetDevice();
             if (device == null || target == null || !device.getAddress().equals(target.getAddress())) return;
             leftByDevice = false;
-            if (optBackgroundService() || BudsWidgetSmall.hasAnyWidget(this)) {
+            if (optBackgroundService() || hasAnyWidget()) {
                 StatusService.start(this);
             }
-            if (uiOpen || optAutoConnect() || optBackgroundService() || BudsWidgetSmall.hasAnyWidget(this)) {
+            if (uiOpen || optAutoConnect() || optBackgroundService() || hasAnyWidget()) {
                 if (connected) pollNow();
                 else link.wake();
             }
@@ -424,7 +441,7 @@ public class T310App extends Application implements Link.Listener {
             main.postDelayed(listenTicker, LISTEN_TICK_MS);
             main.removeCallbacks(livePoller);
             main.postDelayed(livePoller, uiOpen ? POLL_LIVE_OPEN_MS : POLL_LIVE_CLOSED_MS);
-            if (optBackgroundService() || BudsWidgetSmall.hasAnyWidget(this) || proEq.isEnabled()) {
+            if (optBackgroundService() || hasAnyWidget() || proEq.isEnabled()) {
                 StatusService.start(this);
             }
             proEq.setT310Connected(true);
@@ -451,7 +468,7 @@ public class T310App extends Application implements Link.Listener {
             worn = null;
             peerDevices = Collections.emptyList();
             lastAlertLevel = 100;
-            if (!leftByDevice && (uiOpen || optBackgroundService() || BudsWidgetSmall.hasAnyWidget(this))) {
+            if (!leftByDevice && (uiOpen || optBackgroundService() || hasAnyWidget())) {
                 link.wakeSoon();
             }
         }
@@ -919,6 +936,107 @@ public class T310App extends Application implements Link.Listener {
         });
     }
 
+    void setAllGesturesDisabled(final boolean disable, final Done done) {
+        if (!connected) {
+            if (done != null) done.done(false, "Not connected");
+            return;
+        }
+        if (gesturesBusy) {
+            if (done != null) done.done(false, "Please wait...");
+            return;
+        }
+        final String[] keys = {
+            "left:double", "left:triple", "left:hold",
+            "right:double", "right:triple", "right:hold"
+        };
+        final Map<String, Integer> toWrite = new LinkedHashMap<>();
+
+        if (disable) {
+            // Save current non-zero gesture map before wiping so toggling back restores it verbatim
+            boolean hasAnyActive = false;
+            JSONObject backup = new JSONObject();
+            for (String k : keys) {
+                Integer val = gestures.get(k);
+                if (val == null) continue;
+                try {
+                    backup.put(k, val);
+                } catch (JSONException ignored) {}
+                if (val != 0) {
+                    hasAnyActive = true;
+                    toWrite.put(k, 0);
+                }
+            }
+            if (hasAnyActive) {
+                prefs.edit().putString("saved_gestures_json", backup.toString()).apply();
+            }
+            if (toWrite.isEmpty()) {
+                if (done != null) done.done(true, "All touch gestures are already disabled.");
+                notifyChanged();
+                return;
+            }
+        } else {
+            String raw = prefs.getString("saved_gestures_json", null);
+            if (raw != null && !raw.isEmpty()) {
+                try {
+                    JSONObject backup = new JSONObject(raw);
+                    for (String k : keys) {
+                        if (backup.has(k)) {
+                            int val = backup.optInt(k, 0);
+                            if (val != 0) toWrite.put(k, val);
+                        }
+                    }
+                } catch (JSONException ignored) {}
+            }
+            if (toWrite.isEmpty()) {
+                if (done != null) {
+                    done.done(false, "No saved gestures found — pick your preferred actions below.");
+                }
+                notifyChanged();
+                return;
+            }
+        }
+
+        gesturesBusy = true;
+        notifyChanged();
+
+        link.submit(new Link.Job() {
+            private int failed;
+            private String msg;
+
+            @Override
+            boolean run() {
+                for (Map.Entry<String, Integer> entry : toWrite.entrySet()) {
+                    String[] parts = entry.getKey().split(":");
+                    if (parts.length != 2) continue;
+                    Protocol.Packet ack = link.ask(
+                            link.protocol.setGesture(parts[0], parts[1], entry.getValue()),
+                            Protocol.RSP_SET_GESTURE, 1500);
+                    if (ack == null || ack.isRefusal()) {
+                        failed++;
+                    }
+                }
+                // Re-read authoritative gesture map from firmware
+                link.ask(link.protocol.getGestures(), Protocol.RSP_GESTURES, 1500);
+                if (failed == 0) {
+                    msg = disable ? "All touch gestures disabled." : "Previous gestures restored.";
+                    return true;
+                }
+                msg = (disable ? "Disabled with " : "Restored with ") + failed + " error(s).";
+                return false;
+            }
+
+            @Override
+            void done(boolean ok) {
+                gesturesBusy = false;
+                if (!disable && ok) {
+                    prefs.edit().remove("saved_gestures_json").apply();
+                }
+                if (done != null) done.done(ok, msg);
+                notifyChanged();
+            }
+        });
+    }
+
     void setGesture(final String side, final String touch, final int action, final Done done) {
         final String key = side + ":" + touch;
         link.submit(new Link.Job() {
@@ -1369,6 +1487,8 @@ public class T310App extends Application implements Link.Listener {
             JSONObject gObj = new JSONObject();
             for (Map.Entry<String, Integer> e : gestures.entrySet()) gObj.put(e.getKey(), e.getValue());
             s.put("gestures", gObj);
+            s.put("gesturesBusy", gesturesBusy);
+            s.put("hasSavedGestures", prefs.contains("saved_gestures_json"));
             JSONObject glObj = new JSONObject();
             for (Map.Entry<Integer, String> e : Protocol.GESTURE_LABELS.entrySet()) {
                 glObj.put(String.valueOf(e.getKey()), e.getValue());
