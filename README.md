@@ -1,6 +1,14 @@
+<div align="center">
+
+<img src="docs/logo.png" width="128" height="128" alt="Realme T310 X logo" />
+
 # Realme T310 X
 
-A lightweight, pure-black AMOLED, offline Android companion app built specifically for **realme Buds T310** wireless earbuds — with live Bluetooth RFCOMM/SPP control, automatic colorway detection, custom 6-band EQ, touch gesture customization, dual-device management, a `2×2` light/dark widget, and Material You themed icons.
+Control your **realme Buds T310** on Android, without the realme Link app.
+
+**[Download](https://github.com/ashishsnair/Realme-T310-X/releases/latest)** · [What's new](https://github.com/ashishsnair/Realme-T310-X/releases) · [Report a problem](https://github.com/ashishsnair/Realme-T310-X/issues)
+
+</div>
 
 - **Zero internet permissions** · Zero analytics · Zero cloud sync · Zero external runtime dependencies
 - Tested live against real **realme Buds T310** hardware (**Firmware `1.1.0.45`**)
